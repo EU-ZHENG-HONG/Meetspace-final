@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_brand">MeetSpace</string>
+    <string name="login_tagline">Book a room. Make space for ideas.</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Use your work account to continue.</string>
+
+    <string name="login_email_label">Work email</string>
+    <string name="login_email_hint">name@company.com</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_password_hint">Enter your password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_button">Sign in</string>
+
+    <string name="login_email_required">Enter your work email.</string>
+    <string name="login_email_invalid">Enter a valid email address.</string>
+    <string name="login_password_required">Enter your password.</string>
+
+    <string name="login_success_title">Sign-in successful</string>
+    <string name="login_success_message">Welcome to MeetSpace.</string>
+</resources>
