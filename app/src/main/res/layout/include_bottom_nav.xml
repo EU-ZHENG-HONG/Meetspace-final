@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:background="@color/white" android:padding="8dp" android:baselineAligned="false">
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/nav_home" style="@style/Calendar.Nav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/nav_home" android:drawableTop="@drawable/ic_home" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/open_my_bookings" style="@style/Calendar.Nav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/nav_bookings" android:drawableTop="@drawable/ic_calendar" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/nav_profile" style="@style/Calendar.Nav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/nav_profile" android:drawableTop="@drawable/ic_profile" />
+</LinearLayout>

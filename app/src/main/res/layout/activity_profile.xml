@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/profile_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/canvas">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+            <include layout="@layout/include_header" />
+            <TextView style="@style/Calendar.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/nav_profile" />
+            <TextView style="@style/Calendar.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/profile_subtitle" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="24dp" android:gravity="center_horizontal">
+                <FrameLayout android:layout_width="96dp" android:layout_height="96dp" android:background="@drawable/bg_profile_avatar">
+                    <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:src="@drawable/ic_profile" android:importantForAccessibility="no" />
+                </FrameLayout>
+                <TextView style="@style/Calendar.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:text="@string/profile_account" />
+                <TextView android:id="@+id/profile_email" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_soft" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="@string/profile_role" android:textColor="@color/muted" android:textSize="14sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/profile_bookings" style="@style/Calendar.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:drawableStart="@drawable/ic_calendar" android:drawablePadding="12dp" android:text="@string/my_title" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/profile_sign_out" style="@style/Calendar.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/profile_sign_out" />
+        </LinearLayout>
+    </ScrollView>
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

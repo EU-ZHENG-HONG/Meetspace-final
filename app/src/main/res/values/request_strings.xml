@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="request_review_title">Review request</string>
+    <string name="request_back">Back</string>
+    <string name="request_submit">Submit request</string>
+    <string name="request_sent_title">Request sent</string>
+    <string name="request_sent_message">%1$s\n\nStatus: Pending approval\n\nYour request is awaiting manager approval.</string>
+</resources>

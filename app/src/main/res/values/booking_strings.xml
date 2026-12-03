@@ -1,0 +1,33 @@
+<resources>
+    <string name="booking_brand">MeetSpace</string>
+    <string name="booking_employee">Employee</string>
+    <string name="booking_title">Room reservation</string>
+    <string name="booking_instruction">Choose the date and time for your meeting.</string>
+    <string name="booking_date_label">Date</string>
+    <string name="booking_start_label">Start time</string>
+    <string name="booking_end_label">End time</string>
+    <string name="booking_choose_date">Choose date</string>
+    <string name="booking_choose_start">Choose start time</string>
+    <string name="booking_choose_end">Choose end time</string>
+    <string name="booking_required">Select all three fields. Start and end times must be on the same day.</string>
+    <string name="booking_search">View available rooms</string>
+    <string name="booking_error_date">Choose a date.</string>
+    <string name="booking_error_start">Choose a start time.</string>
+    <string name="booking_error_end">Choose an end time.</string>
+    <string name="booking_error_order">End time must be later than start time.</string>
+    <string name="booking_error_past">Choose a start date and time in the future.</string>
+    <string name="booking_rooms_title">Available rooms</string>
+    <string name="booking_change_time">Change date or time</string>
+    <string name="booking_rooms_instruction">Select a room to view your selection.</string>
+    <string name="booking_period">Date: %1$s\nTime: %2$s – %3$s</string>
+    <string name="booking_room_button">%1$s · Available</string>
+    <string name="booking_selected_title">Room selected</string>
+    <string name="booking_selected_detail">Room: %1$s\n%2$s</string>
+    <string-array name="booking_demo_available_rooms">
+        <item>Meeting Room 1</item>
+        <item>Meeting Room 2</item>
+        <item>Meeting Room 4</item>
+        <item>Meeting Room 5</item>
+        <item>Seminar Room 1</item>
+    </string-array>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:background="@drawable/bg_card" android:foreground="?attr/selectableItemBackground" android:padding="18dp" android:clickable="true" android:focusable="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/my_card_room" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/my_card_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="130dp" android:padding="8dp" android:textSize="12sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/my_card_date" style="@style/Calendar.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:drawableStart="@drawable/ic_calendar" android:drawablePadding="10dp" android:gravity="center_vertical" />
+    <TextView android:id="@+id/my_card_time" style="@style/Calendar.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:drawableStart="@drawable/ic_clock" android:drawablePadding="10dp" android:gravity="center_vertical" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/view_details" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/coral" android:drawableEnd="@drawable/ic_right" android:gravity="center_vertical" />
+</LinearLayout>

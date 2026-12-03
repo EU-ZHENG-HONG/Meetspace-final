@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_brand">MeetSpace</string>
+    <string name="my_title">My bookings</string>
+    <string name="my_instruction">Tap a booking to view its details.</string>
+    <string name="my_empty">No booking requests yet.</string>
+    <string name="my_back">Back to reservation</string>
+    <string name="my_view">View my bookings</string>
+
+    <string name="booking_details_title">Booking details</string>
+    <string name="my_details">Room: %1$s\nDate: %2$s\nTime: %3$s – %4$s\nStatus: %5$s</string>
+    <string name="my_pending">Pending approval</string>
+    <string name="my_confirmed">Confirmed</string>
+    <string name="my_cancellation_pending">Cancellation pending</string>
+    <string name="my_close">Close</string>
+    <string name="my_request_cancel">Request cancellation</string>
+
+    <string name="my_cancel_title">Request cancellation?</string>
+    <string name="my_cancel_message">%1$s\n\nA manager must approve the cancellation.</string>
+    <string name="my_keep">Keep booking</string>
+    <string name="my_send_cancel">Send cancellation request</string>
+    <string name="my_cancel_sent">Cancellation request sent</string>
+    <string name="my_cancel_feedback">Status: Cancellation pending\n\nYour cancellation is awaiting manager approval.</string>
+
+    <string name="my_error">Unable to load or save bookings. Please try again.</string>
+</resources>

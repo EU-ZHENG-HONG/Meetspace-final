@@ -1,0 +1,388 @@
+package com.example.meetspace;
+
+import android.app.DatePickerDialog;
+import android.app.Dialog;
+import android.app.TimePickerDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.format.DateFormat;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.DialogFragment;
+
+import java.util.Calendar;
+
+public class RoomReservationActivity extends AppCompatActivity {
+
+    private String[] rooms;
+    private int selectedRoom = 0;
+    private int year = -1;
+    private int month = -1;
+    private int day = -1;
+    private int startMinutes = -1;
+    private int endMinutes = -1;
+    private Button dateButton;
+    private Button startButton;
+    private Button endButton;
+    private TextView errorText;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_room_reservation);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
+
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+                getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(true);
+        controller.setAppearanceLightNavigationBars(true);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.reservation_root),
+                (view, insets) -> {
+                    Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout());
+                    view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                    return insets;
+                });
+        rooms = getResources().getStringArray(R.array.booking_demo_available_rooms);
+        Calendar today = Calendar.getInstance();
+        year = today.get(Calendar.YEAR);
+        month = today.get(Calendar.MONTH);
+        day = today.get(Calendar.DAY_OF_MONTH);
+
+        dateButton = findViewById(R.id.booking_date);
+        startButton = findViewById(R.id.booking_start);
+        endButton = findViewById(R.id.booking_end);
+        errorText = findViewById(R.id.booking_error);
+
+        if (savedInstanceState != null) {
+            selectedRoom = Math.max(0, Math.min(rooms.length - 1, savedInstanceState.getInt("room", 0)));
+            year = savedInstanceState.getInt("year", year);
+            month = savedInstanceState.getInt("month", month);
+            day = savedInstanceState.getInt("day", day);
+            startMinutes = savedInstanceState.getInt("start", -1);
+            endMinutes = savedInstanceState.getInt("end", -1);
+        }
+        updateButtons();
+        findViewById(R.id.nav_home).setSelected(true);
+        findViewById(R.id.open_my_bookings).setOnClickListener(v ->
+                startActivity(new Intent(this, MyBookingsActivity.class)));
+        AppNavigation.bind(this, R.id.nav_home);
+
+        dateButton.setOnClickListener(view -> {
+            if (getSupportFragmentManager().findFragmentByTag("date_picker") == null) {
+                new BookingDatePicker().show(getSupportFragmentManager(), "date_picker");
+            }
+        });
+        startButton.setOnClickListener(view -> showTimePicker(true));
+        endButton.setOnClickListener(view -> showTimePicker(false));
+        findViewById(R.id.booking_search).setOnClickListener(view -> viewRooms());
+        findViewById(R.id.week_previous).setOnClickListener(v -> moveWeek(-1));
+        findViewById(R.id.week_next).setOnClickListener(v -> moveWeek(1));
+        findViewById(R.id.request_selected).setOnClickListener(v -> {
+            if (startMinutes < 0 || endMinutes <= startMinutes) return;
+            ScheduleActions.review(this, rooms[selectedRoom], atMinutes(startMinutes),
+                    atMinutes(endMinutes), this::updateButtons);
+        });
+    }
+
+
+    private void showTimePicker(boolean isStart) {
+        if (getSupportFragmentManager().findFragmentByTag("time_picker") != null) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putBoolean("is_start", isStart);
+        BookingTimePicker picker = new BookingTimePicker();
+        picker.setArguments(args);
+        picker.show(getSupportFragmentManager(), "time_picker");
+    }
+
+    private void updateButtons() {
+        if (year >= 0) {
+            Calendar date = Calendar.getInstance();
+            date.clear();
+            date.set(year, month, day);
+            dateButton.setText(new SimpleDateFormat("MMMM yyyy", Locale.ENGLISH).format(date.getTime()));
+            dateButton.setContentDescription(getString(R.string.pick_date) + ", "
+                    + DateFormat.getLongDateFormat(this).format(date.getTime()));
+            ((TextView) findViewById(R.id.schedule_date_label)).setText(
+                    DateFormat.getLongDateFormat(this).format(date.getTime()));
+        }
+        if (startMinutes >= 0) {
+            startButton.setText(formatTime(startMinutes));
+        }
+        if (endMinutes >= 0) {
+            endButton.setText(formatTime(endMinutes));
+        }
+        errorText.setVisibility(View.GONE);
+        startButton.setContentDescription(getString(R.string.booking_start_label) + ", " + startButton.getText());
+        endButton.setContentDescription(getString(R.string.booking_end_label) + ", " + endButton.getText());
+        renderCalendar();
+        renderRooms();
+        renderSlots();
+        boolean valid = startMinutes >= 0 && endMinutes > startMinutes
+                && atMinutes(startMinutes) > System.currentTimeMillis();
+        boolean conflict = valid && ScheduleActions.hasConflict(this, rooms[selectedRoom],
+                atMinutes(startMinutes), atMinutes(endMinutes));
+        findViewById(R.id.request_selected).setEnabled(valid && !conflict);
+        TextView summary = findViewById(R.id.selection_summary);
+        summary.setText(startMinutes >= 0 && endMinutes >= 0
+                ? getString(R.string.selected_period, rooms[selectedRoom], formatTime(startMinutes), formatTime(endMinutes))
+                : getString(R.string.selected_prompt));
+        if (startMinutes >= 0 && endMinutes >= 0 && endMinutes <= startMinutes)
+            showError(R.string.booking_error_order);
+        else if (startMinutes >= 0 && atMinutes(startMinutes) <= System.currentTimeMillis())
+            showError(R.string.booking_error_past);
+        else if (conflict) showError(R.string.booking_conflict);
+    }
+
+    private String formatTime(int minutes) {
+        Calendar value = Calendar.getInstance();
+        value.set(Calendar.HOUR_OF_DAY, minutes / 60);
+        value.set(Calendar.MINUTE, minutes % 60);
+        return DateFormat.getTimeFormat(this).format(value.getTime());
+    }
+
+    private void showError(int message) {
+        errorText.setText(message);
+        errorText.setVisibility(View.VISIBLE);
+    }
+
+    private void viewRooms() {
+        if (year < 0) {
+            showError(R.string.booking_error_date);
+            return;
+        }
+        if (startMinutes < 0) {
+            showError(R.string.booking_error_start);
+            return;
+        }
+        if (endMinutes < 0) {
+            showError(R.string.booking_error_end);
+            return;
+        }
+        if (endMinutes <= startMinutes) {
+            showError(R.string.booking_error_order);
+            return;
+        }
+        Calendar start = Calendar.getInstance();
+        start.clear();
+        start.set(year, month, day, startMinutes / 60, startMinutes % 60);
+        if (start.getTimeInMillis() <= System.currentTimeMillis()) {
+            showError(R.string.booking_error_past);
+            return;
+        }
+        Calendar end = (Calendar) start.clone();
+        end.set(Calendar.HOUR_OF_DAY, endMinutes / 60);
+        end.set(Calendar.MINUTE, endMinutes % 60);
+
+        Intent intent = new Intent(this, AvailableRoomsActivity.class);
+        intent.putExtra(AvailableRoomsActivity.EXTRA_START, start.getTimeInMillis());
+        intent.putExtra(AvailableRoomsActivity.EXTRA_END, end.getTimeInMillis());
+        startActivity(intent);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt("room", selectedRoom);
+        outState.putInt("year", year);
+        outState.putInt("month", month);
+        outState.putInt("day", day);
+        outState.putInt("start", startMinutes);
+        outState.putInt("end", endMinutes);
+        super.onSaveInstanceState(outState);
+    }
+
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (dateButton != null) updateButtons();
+    }
+
+    private Calendar selectedDate() {
+        Calendar date = Calendar.getInstance();
+        date.clear();
+        date.set(year, month, day);
+        return date;
+    }
+
+    private long atMinutes(int minutes) {
+        Calendar date = selectedDate();
+        date.set(Calendar.HOUR_OF_DAY, minutes / 60);
+        date.set(Calendar.MINUTE, minutes % 60);
+        return date.getTimeInMillis();
+    }
+
+    private Calendar today() {
+        Calendar today = Calendar.getInstance();
+        today.set(Calendar.HOUR_OF_DAY, 0); today.set(Calendar.MINUTE, 0);
+        today.set(Calendar.SECOND, 0); today.set(Calendar.MILLISECOND, 0);
+        return today;
+    }
+
+    private void setDate(Calendar date) {
+        year = date.get(Calendar.YEAR); month = date.get(Calendar.MONTH);
+        day = date.get(Calendar.DAY_OF_MONTH);
+        updateButtons();
+    }
+
+    private void moveWeek(int amount) {
+        Calendar date = selectedDate();
+        date.add(Calendar.DAY_OF_MONTH, amount * 7);
+        Calendar minimum = today();
+        setDate(date.before(minimum) ? minimum : date);
+    }
+
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
+    private AppCompatButton chip(String label, boolean selected) {
+        AppCompatButton button = new AppCompatButton(this);
+        button.setAllCaps(false); button.setText(label); button.setTextSize(14);
+        button.setSupportBackgroundTintList(null);
+        button.setBackgroundResource(selected ? R.drawable.bg_coral : R.drawable.bg_soft);
+        button.setTextColor(ContextCompat.getColor(this, selected ? R.color.white : R.color.ink));
+        button.setPadding(dp(14), dp(8), dp(14), dp(8));
+        button.setSelected(selected); button.setStateListAnimator(null);
+        return button;
+    }
+
+    private void renderCalendar() {
+        LinearLayout strip = findViewById(R.id.date_strip);
+        strip.removeAllViews();
+        Calendar first = selectedDate();
+        first.add(Calendar.DAY_OF_MONTH, -((first.get(Calendar.DAY_OF_WEEK) + 5) % 7));
+        Calendar minimum = today();
+        Calendar previous = (Calendar) first.clone();
+        previous.add(Calendar.DAY_OF_MONTH, -1);
+        findViewById(R.id.week_previous).setEnabled(!previous.before(minimum));
+        for (int i = 0; i < 7; i++) {
+            Calendar date = (Calendar) first.clone();
+            date.add(Calendar.DAY_OF_MONTH, i);
+            boolean selected = date.get(Calendar.YEAR) == year && date.get(Calendar.MONTH) == month
+                    && date.get(Calendar.DAY_OF_MONTH) == day;
+            AppCompatButton cell = chip(new SimpleDateFormat("EEE\nd", Locale.ENGLISH).format(date.getTime()), selected);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(54), dp(72));
+            params.setMarginEnd(dp(6));
+            cell.setContentDescription(DateFormat.getLongDateFormat(this).format(date.getTime()));
+            cell.setEnabled(!date.before(minimum));
+            if (!cell.isEnabled()) cell.setAlpha(0.4f);
+            cell.setOnClickListener(v -> setDate(date));
+            strip.addView(cell, params);
+            if (selected) {
+                HorizontalScrollView scroll = (HorizontalScrollView) strip.getParent();
+                cell.post(() -> scroll.smoothScrollTo(Math.max(0, cell.getLeft() - dp(100)), 0));
+            }
+        }
+    }
+
+    private void renderRooms() {
+        LinearLayout tabs = findViewById(R.id.room_tabs);
+        tabs.removeAllViews();
+        for (int i = 0; i < rooms.length; i++) {
+            final int index = i;
+            AppCompatButton tab = chip(rooms[i], i == selectedRoom);
+            tab.setMinHeight(dp(48));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginEnd(dp(8));
+            tab.setOnClickListener(v -> { selectedRoom = index; updateButtons(); });
+            tabs.addView(tab, params);
+        }
+    }
+
+    private void renderSlots() {
+        LinearLayout list = findViewById(R.id.slot_list);
+        list.removeAllViews();
+        // Shortcut slots; custom start/end controls also support other same-day times.
+        for (int hour = 9; hour < 18; hour++) {
+            final int from = hour * 60, to = from + 60;
+            long start = atMinutes(from), end = atMinutes(to);
+            boolean past = start <= System.currentTimeMillis();
+            boolean reserved = !past && ScheduleActions.hasConflict(this, rooms[selectedRoom], start, end);
+            boolean available = !past && !reserved;
+            boolean selected = available && startMinutes == from && endMinutes == to;
+            View row = getLayoutInflater().inflate(R.layout.item_schedule_slot, list, false);
+            String range = getString(R.string.time_range, formatTime(from), formatTime(to));
+            ((TextView) row.findViewById(R.id.slot_time)).setText(range);
+            TextView badge = row.findViewById(R.id.slot_status);
+            int status = past ? R.string.past_slot : reserved ? R.string.unavailable : R.string.available;
+            badge.setText(status);
+            badge.setBackgroundResource(available ? R.drawable.bg_available : R.drawable.bg_unavailable);
+            badge.setTextColor(ContextCompat.getColor(this, available ? R.color.available_ink : R.color.muted));
+            row.setBackgroundResource(selected ? R.drawable.bg_selected : R.drawable.bg_card);
+            row.setSelected(selected);
+            row.setContentDescription(getString(R.string.slot_accessibility, range, getString(status)));
+            row.setFocusable(available); row.setEnabled(available);
+            if (past) row.setAlpha(0.55f);
+            if (available) row.setOnClickListener(v -> {
+                startMinutes = from; endMinutes = to; updateButtons();
+            });
+            list.addView(row);
+        }
+    }
+
+    public static class BookingDatePicker extends DialogFragment {
+        @Override
+        public Dialog onCreateDialog(Bundle savedInstanceState) {
+            RoomReservationActivity owner = (RoomReservationActivity) requireActivity();
+            Calendar initial = Calendar.getInstance();
+            if (owner.year >= 0) {
+                initial.set(owner.year, owner.month, owner.day);
+            }
+            DatePickerDialog dialog = new DatePickerDialog(owner,
+                    (picker, pickedYear, pickedMonth, pickedDay) -> {
+                        owner.year = pickedYear;
+                        owner.month = pickedMonth;
+                        owner.day = pickedDay;
+                        owner.updateButtons();
+                    }, initial.get(Calendar.YEAR), initial.get(Calendar.MONTH),
+                    initial.get(Calendar.DAY_OF_MONTH));
+            Calendar today = Calendar.getInstance();
+            today.set(Calendar.HOUR_OF_DAY, 0);
+            today.set(Calendar.MINUTE, 0);
+            today.set(Calendar.SECOND, 0);
+            today.set(Calendar.MILLISECOND, 0);
+            dialog.getDatePicker().setMinDate(today.getTimeInMillis());
+            return dialog;
+        }
+    }
+
+    public static class BookingTimePicker extends DialogFragment {
+        @Override
+        public Dialog onCreateDialog(Bundle savedInstanceState) {
+            RoomReservationActivity owner = (RoomReservationActivity) requireActivity();
+            boolean isStart = requireArguments().getBoolean("is_start");
+            int initial = isStart ? owner.startMinutes : owner.endMinutes;
+            if (initial < 0) {
+                initial = isStart ? 9 * 60 : Math.min(
+                        owner.startMinutes >= 0 ? owner.startMinutes + 60 : 10 * 60, 1439);
+            }
+            return new TimePickerDialog(owner, (picker, hour, minute) -> {
+                if (isStart) {
+                    owner.startMinutes = hour * 60 + minute;
+                } else {
+                    owner.endMinutes = hour * 60 + minute;
+                }
+                owner.updateButtons();
+            }, initial / 60, initial % 60, DateFormat.is24HourFormat(owner));
+        }
+    }
+}

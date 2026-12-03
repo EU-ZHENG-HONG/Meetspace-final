@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="schedule_title">Room schedule</string>
+    <string name="schedule_subtitle">Make time for your next idea.</string>
+    <string name="schedule_local">Availability reflects requests saved on this device.</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
+    <string name="pick_date">Choose a date</string>
+    <string name="choose_room">Choose a room</string>
+    <string name="time_slots">Time slots</string>
+    <string name="custom_time">Or choose your own time</string>
+    <string name="available">Available</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="past_slot">Past</string>
+    <string name="selected_prompt">Select an available time slot to continue.</string>
+    <string name="selected_period">%1$s · %2$s–%3$s</string>
+    <string name="request_booking">Request booking</string>
+    <string name="browse_rooms">Browse rooms for this time</string>
+    <string name="booking_conflict">This room is unavailable for the selected time. Choose another time or room.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_profile">Profile</string>
+    <string name="profile_title">Your profile</string>
+    <string name="profile_subtitle">Your account and room requests.</string>
+    <string name="profile_role">Employee</string>
+    <string name="profile_account">Signed in as</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_sign_out_message">Sign out of this account? Your saved booking requests will stay on this device.</string>
+    <string name="profile_about">Room booking prototype</string>
+    <string name="profile_demo">This prototype saves requests on this device. Sign-in validates the form only; manager approval and shared office availability are not connected.</string>
+    <string name="my_empty_hint">Choose a room and time on Home to send your first request.</string>
+    <string name="view_details">View details</string>
+    <string name="rooms_empty">No rooms are available for this time. Try another time.</string>
+    <string name="time_range">%1$s–%2$s</string>
+    <string name="slot_accessibility">%1$s, %2$s</string>
+</resources>

@@ -2,4 +2,22 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="canvas">#FFFBF7</color>
+    <color name="surface">#F8F0E9</color>
+
+    <color name="ink">#201D1C</color>
+    <color name="muted">#756861</color>
+
+    <color name="coral">#C74735</color>
+    <color name="coral_soft">#FFF0E9</color>
+
+    <color name="line">#E9DDD4</color>
+    <color name="error">#B3261E</color>
+
+    <color name="available_bg">#E1F3DF</color>
+    <color name="available_ink">#285C36</color>
+
+    <color name="pending_bg">#FFF0CE</color>
+    <color name="pending_ink">#74520E</color>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="my_cancel_explanation">A manager must approve the cancellation.</string>
+    <string name="my_cancel_waiting">Your cancellation is awaiting manager approval.</string>
+    <string name="my_send_cancel_short">Send request</string>
+</resources>

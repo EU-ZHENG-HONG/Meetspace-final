@@ -1,5 +1,6 @@
 package com.example.meetspace;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.method.PasswordTransformationMethod;
 import android.util.Patterns;
@@ -9,8 +10,9 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -25,6 +27,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags("en")
+        );
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
@@ -94,11 +99,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // UI demonstration only. Connect the reservation screen here later.
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.login_success_title)
-                .setMessage(R.string.login_success_message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        // Local UI demonstration: no account authentication is performed.
+        MyBookingsActivity.setEmployee(this, email);
+        startActivity(new Intent(this, RoomReservationActivity.class));
     }
 }

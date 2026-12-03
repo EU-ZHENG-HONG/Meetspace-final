@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/reservation_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/canvas">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+            <include layout="@layout/include_header" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Title" android:text="@string/schedule_title" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:text="@string/schedule_subtitle" android:layout_marginTop="6dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_soft">
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/week_previous" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/ic_left" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/previous_week" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/booking_date" style="@style/Calendar.Secondary" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:background="@android:color/transparent" android:text="@string/pick_date" android:contentDescription="@string/pick_date" />
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/week_next" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/ic_right" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/next_week" />
+            </LinearLayout>
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none">
+                <LinearLayout android:id="@+id/date_strip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Label" android:text="@string/choose_room" android:layout_marginTop="24dp" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none">
+                <LinearLayout android:id="@+id/room_tabs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Label" android:text="@string/time_slots" android:layout_marginTop="24dp" />
+            <TextView android:id="@+id/schedule_date_label" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:layout_marginTop="4dp" />
+            <LinearLayout android:id="@+id/slot_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="4dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Label" android:text="@string/custom_time" android:layout_marginTop="24dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" android:baselineAligned="false">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="6dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:text="@string/booking_start_label" />
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/booking_start" style="@style/Calendar.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/booking_choose_start" android:layout_marginTop="4dp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="6dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:text="@string/booking_end_label" />
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/booking_end" style="@style/Calendar.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/booking_choose_end" android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/booking_search" style="@style/Calendar.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/browse_rooms" android:layout_marginTop="12dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:text="@string/schedule_local" android:layout_marginTop="16dp" android:paddingBottom="4dp" />
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:background="@color/canvas">
+        <TextView android:id="@+id/selection_summary" style="@style/Calendar.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_soft" android:padding="12dp" android:text="@string/selected_prompt" android:accessibilityLiveRegion="polite" />
+        <TextView android:id="@+id/booking_error" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/error" android:textSize="14sp" android:visibility="gone" android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/request_selected" style="@style/Calendar.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/request_booking" android:layout_marginTop="8dp" android:enabled="false" />
+    </LinearLayout>
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

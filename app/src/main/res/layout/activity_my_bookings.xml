@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/my_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/canvas">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+            <include layout="@layout/include_header" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Title" android:text="@string/my_title" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Calendar.Body" android:text="@string/my_instruction" android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/my_empty" style="@style/Calendar.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_soft" android:padding="20dp" android:layout_marginTop="24dp" android:text="@string/my_empty" android:visibility="gone" />
+            <LinearLayout android:id="@+id/my_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/my_back" style="@style/Calendar.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/my_back" android:layout_marginTop="20dp" />
+        </LinearLayout>
+    </ScrollView>
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>
