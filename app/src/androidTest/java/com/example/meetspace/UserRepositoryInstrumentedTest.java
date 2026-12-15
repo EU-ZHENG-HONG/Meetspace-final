@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public final class UserRepositoryInstrumentedTest {
@@ -53,6 +54,29 @@ public final class UserRepositoryInstrumentedTest {
             Reply<UserRepository.Account> unsupported = new Reply<>();
             repository.signIn("unknown", SAMPLE_PASSWORD, unsupported);
             assertTrue(unsupported.failure().contains("does not have"));
+        }
+    }
+
+    @Test
+    public void connectionFailureAndTimeoutReturnErrorsAndAllowRetry() throws Exception {
+        FakeBackend api = new FakeBackend();
+        api.seed("employee", "user-1", EMPLOYEE);
+        AtomicInteger attempts = new AtomicInteger();
+        try (UserRepository repository = new UserRepository((method, path, body) -> {
+            int attempt = attempts.incrementAndGet();
+            if (attempt == 1) throw new ApiClient.RequestFailure(0, "Cannot reach the server.");
+            if (attempt == 2) throw new ApiClient.RequestFailure(0, "The server request timed out.");
+            return api.request(method, path, body);
+        })) {
+            Reply<UserRepository.Account> disconnected = new Reply<>();
+            repository.signIn("employee", SAMPLE_PASSWORD, disconnected);
+            assertEquals("Cannot reach the server.", disconnected.failure());
+            Reply<UserRepository.Account> timedOut = new Reply<>();
+            repository.signIn("employee", SAMPLE_PASSWORD, timedOut);
+            assertEquals("The server request timed out.", timedOut.failure());
+            assertFalse(SessionManager.getInstance().isSignedIn());
+            assertEquals(EMPLOYEE, signIn(repository, "employee").role);
+            assertEquals(3, attempts.get());
         }
     }
 
