@@ -20,15 +20,11 @@
     <string name="nav_home">Home</string>
     <string name="nav_bookings">Bookings</string>
     <string name="nav_profile">Profile</string>
-    <string name="profile_title">Your profile</string>
     <string name="profile_subtitle">Your account and room requests.</string>
     <string name="profile_role">Employee</string>
     <string name="profile_account">Signed in as</string>
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_sign_out_message">Sign out of this account? Your saved booking requests will stay on this device.</string>
-    <string name="profile_about">Room booking prototype</string>
-    <string name="profile_demo">This prototype saves requests on this device. Sign-in validates the form only; manager approval and shared office availability are not connected.</string>
-    <string name="my_empty_hint">Choose a room and time on Home to send your first request.</string>
     <string name="view_details">View details</string>
     <string name="rooms_empty">No rooms are available for this time. Try another time.</string>
     <string name="time_range">%1$s–%2$s</string>

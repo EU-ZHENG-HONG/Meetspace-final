@@ -1,141 +1,131 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/canvas">
+    android:fillViewport="true">
 
-    <ScrollView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:focusableInTouchMode="true"
+        android:padding="28dp">
 
-        <LinearLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_vertical"
-            android:focusableInTouchMode="true"
-            android:padding="28dp">
+            android:text="@string/login_brand"
+            android:textColor="@color/ink"
+            android:textSize="34sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/login_brand"
-                android:textColor="@color/ink"
-                android:textSize="34sp"
-                android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/login_tagline"
+            android:textColor="@color/muted"
+            android:textSize="16sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/login_tagline"
-                android:textColor="@color/muted"
-                android:textSize="16sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="48dp"
+            android:text="@string/login_title"
+            android:textColor="@color/ink"
+            android:textSize="30sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
-                android:text="@string/login_title"
-                android:textColor="@color/ink"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/login_subtitle"
+            android:textColor="@color/muted"
+            android:textSize="15sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/login_subtitle"
-                android:textColor="@color/muted"
-                android:textSize="15sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:labelFor="@+id/login_username"
+            android:text="@string/login_username_label"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:labelFor="@id/login_email"
-                android:text="@string/login_email_label"
-                android:textColor="@color/ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+        <EditText
+            android:id="@id/login_username"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_input"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:inputType="text"
+            android:autofillHints="username"
+            android:imeOptions="actionNext"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textSize="16sp" />
 
-            <EditText
-                android:id="@+id/login_email"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="56dp"
-                android:background="@drawable/bg_login_input"
-                android:backgroundTint="@null"
-                android:padding="16dp"
-                android:hint="@string/login_email_hint"
-                android:inputType="text"
-                android:autofillHints="username"
-                android:imeOptions="actionNext"
-                android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/muted"
-                android:textSize="16sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@+id/login_password"
+            android:text="@string/login_password_label"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:labelFor="@id/login_password"
-                android:text="@string/login_password_label"
-                android:textColor="@color/ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+        <EditText
+            android:id="@id/login_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_input"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:inputType="textPassword"
+            android:importantForAutofill="no"
+            android:saveEnabled="false"
+            android:imeOptions="actionDone"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textSize="16sp" />
 
-            <EditText
-                android:id="@+id/login_password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="56dp"
-                android:background="@drawable/bg_login_input"
-                android:backgroundTint="@null"
-                android:padding="16dp"
-                android:hint="@string/login_password_hint"
-                android:inputType="textPassword"
-                android:importantForAutofill="no"
-                android:saveEnabled="false"
-                android:imeOptions="actionDone"
-                android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/muted"
-                android:textSize="16sp" />
+        <CheckBox
+            android:id="@+id/login_show_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:buttonTint="@color/coral"
+            android:text="@string/login_show_password"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
 
-            <CheckBox
-                android:id="@+id/login_show_password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="48dp"
-                android:buttonTint="@color/coral"
-                android:text="@string/login_show_password"
-                android:textColor="@color/ink"
-                android:textSize="15sp" />
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/login_sign_in"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_button"
+            app:backgroundTint="@null"
+            android:padding="14dp"
+            android:text="@string/login_button"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/login_sign_in"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:minHeight="56dp"
-                android:background="@drawable/bg_login_button"
-                app:backgroundTint="@null"
-                android:padding="14dp"
-                android:text="@string/login_button"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-    </ScrollView>
-</FrameLayout>
+    </LinearLayout>
+</ScrollView>

@@ -78,7 +78,7 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
-        usernameInput = findViewById(R.id.login_email);
+        usernameInput = findViewById(R.id.login_username);
         passwordInput = findViewById(R.id.login_password);
         showPassword = findViewById(R.id.login_show_password);
         signInButton = findViewById(R.id.login_sign_in);
@@ -123,7 +123,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (username.isEmpty()) {
             usernameInput.setError(
-                    getString(R.string.login_email_required)
+                    getString(R.string.login_username_required)
             );
             usernameInput.requestFocus();
             return;

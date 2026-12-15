@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -132,8 +133,7 @@ public class MyBookingsActivity extends AppCompatActivity {
                     public void onSuccess(List<BookingRepository.Booking> bookings) {
                         if (!canUpdateScreen() || version != loadVersion) return;
                         bookingList.removeAllViews();
-                        emptyText.setText(getString(R.string.my_empty)
-                                + "\n\n" + getString(R.string.my_empty_hint));
+                        emptyText.setText(R.string.my_empty_message);
                         emptyText.setVisibility(bookings.isEmpty() ? View.VISIBLE : View.GONE);
                         for (BookingRepository.Booking booking : bookings) {
                             View card = getLayoutInflater().inflate(
@@ -256,7 +256,9 @@ public class MyBookingsActivity extends AppCompatActivity {
 
         BookingDialog(int title, BookingRepository.Booking booking, int message,
                       boolean showStatus, boolean success) {
-            content = getLayoutInflater().inflate(R.layout.dialog_my_booking, null);
+            FrameLayout dialogBody = new FrameLayout(MyBookingsActivity.this);
+            content = getLayoutInflater().inflate(R.layout.dialog_my_booking, dialogBody, false);
+            dialogBody.addView(content);
             ((TextView) content.findViewById(R.id.booking_dialog_title)).setText(title);
             ((TextView) content.findViewById(R.id.booking_dialog_room)).setText(booking.roomName);
             ((TextView) content.findViewById(R.id.booking_dialog_date)).setText(dateText(booking.start));
@@ -281,7 +283,7 @@ public class MyBookingsActivity extends AppCompatActivity {
                 text.setVisibility(View.VISIBLE);
             }
             content.findViewById(R.id.booking_dialog_icon).setVisibility(success ? View.VISIBLE : View.GONE);
-            dialog = new AlertDialog.Builder(MyBookingsActivity.this).setView(content).create();
+            dialog = new AlertDialog.Builder(MyBookingsActivity.this).setView(dialogBody).create();
             dialog.setOnDismissListener(window -> openDialogs.remove(dialog));
         }
 

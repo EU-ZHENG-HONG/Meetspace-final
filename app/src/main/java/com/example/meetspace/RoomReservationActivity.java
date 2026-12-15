@@ -302,7 +302,10 @@ public class RoomReservationActivity extends AppCompatActivity {
             boolean selected = date.get(Calendar.YEAR) == year && date.get(Calendar.MONTH) == month
                     && date.get(Calendar.DAY_OF_MONTH) == day;
             AppCompatButton cell = chip(new SimpleDateFormat("EEE\nd", Locale.ENGLISH).format(date.getTime()), selected);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(54), dp(72));
+            cell.setMinWidth(dp(54));
+            cell.setMinHeight(dp(72));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.setMarginEnd(dp(6));
             cell.setContentDescription(DateFormat.getLongDateFormat(this).format(date.getTime()));
             cell.setEnabled(!date.before(minimum));

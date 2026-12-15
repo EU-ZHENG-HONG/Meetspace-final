@@ -5,23 +5,14 @@
     <string name="login_title">Sign in</string>
     <string name="login_subtitle">Use your work username and password.</string>
 
-    <string name="login_email_label">Username</string>
-    <string name="login_email_hint">Enter your username</string>
-    <string name="login_email_required">Enter your username.</string>
-    <string name="login_email_invalid">Enter a valid username.</string>
+    <string name="login_username_label">Username</string>
+    <string name="login_username_required">Enter your username.</string>
 
     <string name="login_password_label">Password</string>
-    <string name="login_password_hint">Enter your password</string>
     <string name="login_password_required">Enter your password.</string>
     <string name="login_show_password">Show password</string>
 
     <string name="login_button">Sign in</string>
-    <string name="login_loading">Signing in...</string>
+    <string name="login_loading">Signing in…</string>
     <string name="login_error_title">Unable to sign in</string>
-
-    <string name="login_access_title">Employee access required</string>
-    <string name="login_employee_only">This area requires an Employee account.</string>
-
-    <string name="login_success_title">Sign-in successful</string>
-    <string name="login_success_message">Welcome to MeetSpace.</string>
 </resources>
