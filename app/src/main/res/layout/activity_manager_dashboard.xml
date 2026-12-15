@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/manager_root" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical" android:background="@color/canvas">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="30dp" android:layout_height="30dp"
+                    android:src="@drawable/ic_logo" android:importantForAccessibility="no" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="8dp"
+                    android:text="@string/booking_brand" android:textColor="@color/ink"
+                    android:textSize="24sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/mgr_role" android:textColor="@color/coral"
+                    android:textSize="12sp" android:background="@drawable/bg_selected" android:padding="8dp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="12dp">
+                <TextView android:id="@+id/manager_username" style="@style/Calendar.Body"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_sign_out"
+                    style="@style/Calendar.Secondary" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                    android:text="@string/mgr_sign_out" android:minHeight="48dp" android:textSize="14sp" />
+            </LinearLayout>
+            <TextView android:id="@+id/manager_title" style="@style/Calendar.Title"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" android:text="@string/mgr_queue_title" />
+            <TextView android:id="@+id/manager_subtitle" style="@style/Calendar.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="@string/mgr_queue_hint" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="20dp" android:baselineAligned="false">
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_requests"
+                    style="@style/Calendar.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="@string/mgr_requests" android:textSize="14sp" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_all"
+                    style="@style/Calendar.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="6dp"
+                    android:text="@string/mgr_all_bookings" android:textSize="14sp" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_own"
+                    style="@style/Calendar.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="6dp"
+                    android:text="@string/mgr_my_bookings" android:textSize="14sp" />
+            </LinearLayout>
+            <TextView android:id="@+id/manager_empty" style="@style/Calendar.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" android:padding="16dp" android:background="@drawable/bg_soft"
+                android:text="@string/mgr_loading" android:accessibilityLiveRegion="polite" />
+            <LinearLayout android:id="@+id/manager_list" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

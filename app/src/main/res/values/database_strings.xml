@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="db_loading_rooms">Loading room availability…</string>
+    <string name="db_loading_short">Checking…</string>
+    <string name="db_loading_bookings">Loading your bookings…</string>
+    <string name="db_no_rooms">No rooms were found. Please reopen this screen.</string>
+    <string name="db_sending">Sending…</string>
+    <string name="db_request_failed">Could not send request</string>
+    <string name="db_status_rejected">Rejected</string>
+    <string name="db_status_cancelled">Cancelled</string>
+    <string name="db_withdraw">Withdraw request</string>
+    <string name="db_withdraw_title">Withdraw this request?</string>
+    <string name="db_withdraw_explanation">This request has not been approved. Withdrawing it will remove it and release the room.</string>
+    <string name="db_withdrawn">Request withdrawn.</string>
+    <string name="db_cancellation_refused">Your cancellation request was rejected. This booking is still confirmed.</string>
+    <string name="db_manager_reason">Manager reason: %1$s</string>
+</resources>

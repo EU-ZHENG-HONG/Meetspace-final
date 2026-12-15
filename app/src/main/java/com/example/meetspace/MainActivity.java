@@ -147,43 +147,42 @@ public class MainActivity extends AppCompatActivity {
                 new UserRepository.LoginCallback() {
                     @Override
                     public void onSuccess(JSONObject account) {
-                        if (!canUpdateScreen()) {
-                            return;
-                        }
+                        if (!canUpdateScreen()) return;
 
-                        // This stage connects the existing Employee area.
-                        if (!"Employee".equals(
-                                account.optString("usertype", "")
-                        )) {
-                            showMessage(
-                                    R.string.login_access_title,
-                                    getString(R.string.login_employee_only)
-                            );
-                            return;
-                        }
+                        String role = account.optString("usertype", "");
+                        String email = account.optString("email", "").trim();
+                        Class<?> destination;
 
-                        String email =
-                                account.optString("email", "").trim();
+                        if ("Manager".equals(role)) {
+                            destination = ManagerDashboardActivity.class;
 
-                        if (email.isEmpty()) {
+                        } else if ("Employee".equals(role)) {
+                            if (email.isEmpty()) {
+                                showMessage(
+                                        R.string.login_error_title,
+                                        getString(R.string.login_missing_email)
+                                );
+                                return;
+                            }
+
+                            destination = RoomReservationActivity.class;
+
+                        } else {
                             showMessage(
                                     R.string.login_error_title,
-                                    getString(R.string.login_missing_email)
+                                    "This account has no supported role."
                             );
                             return;
                         }
+
+                        SessionManager.getInstance().startSession(account);
 
                         MyBookingsActivity.setEmployee(
                                 MainActivity.this,
-                                email
-                        );
-                        SessionManager.getInstance().startSession(account);
-
-                        Intent intent = new Intent(
-                                MainActivity.this,
-                                RoomReservationActivity.class
+                                "Employee".equals(role) ? email : ""
                         );
 
+                        Intent intent = new Intent(MainActivity.this, destination);
                         intent.addFlags(
                                 Intent.FLAG_ACTIVITY_NEW_TASK
                                         | Intent.FLAG_ACTIVITY_CLEAR_TASK
