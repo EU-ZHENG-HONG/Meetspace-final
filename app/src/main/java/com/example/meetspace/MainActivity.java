@@ -19,14 +19,13 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-import org.json.JSONObject;
-
 public class MainActivity extends AppCompatActivity {
 
     private EditText usernameInput;
     private EditText passwordInput;
     private CheckBox showPassword;
     private Button signInButton;
+    private AlertDialog signInDialog;
 
     private boolean signingIn = false;
 
@@ -85,7 +84,6 @@ public class MainActivity extends AppCompatActivity {
         signInButton = findViewById(R.id.login_sign_in);
 
         // Clear the previous sign-in identity without deleting bookings.
-        MyBookingsActivity.setEmployee(this, "");
         SessionManager.getInstance().clear();
 
         showPassword.setOnCheckedChangeListener((button, checked) -> {
@@ -144,43 +142,15 @@ public class MainActivity extends AppCompatActivity {
         userRepository.signIn(
                 username,
                 password,
-                new UserRepository.LoginCallback() {
+                new UserRepository.Callback<UserRepository.Account>() {
                     @Override
-                    public void onSuccess(JSONObject account) {
+                    public void onSuccess(UserRepository.Account account) {
                         if (!canUpdateScreen()) return;
 
-                        String role = account.optString("usertype", "");
-                        String email = account.optString("email", "").trim();
-                        Class<?> destination;
-
-                        if ("Manager".equals(role)) {
-                            destination = ManagerDashboardActivity.class;
-
-                        } else if ("Employee".equals(role)) {
-                            if (email.isEmpty()) {
-                                showMessage(
-                                        R.string.login_error_title,
-                                        getString(R.string.login_missing_email)
-                                );
-                                return;
-                            }
-
-                            destination = RoomReservationActivity.class;
-
-                        } else {
-                            showMessage(
-                                    R.string.login_error_title,
-                                    "This account has no supported role."
-                            );
-                            return;
-                        }
-
+                        Class<?> destination = SessionManager.ROLE_MANAGER.equals(account.role)
+                                ? ManagerDashboardActivity.class : RoomReservationActivity.class;
+                        passwordInput.getText().clear();
                         SessionManager.getInstance().startSession(account);
-
-                        MyBookingsActivity.setEmployee(
-                                MainActivity.this,
-                                "Employee".equals(role) ? email : ""
-                        );
 
                         Intent intent = new Intent(MainActivity.this, destination);
                         intent.addFlags(
@@ -229,7 +199,7 @@ public class MainActivity extends AppCompatActivity {
 
         setSigningIn(false);
 
-        new AlertDialog.Builder(this)
+        signInDialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
@@ -238,6 +208,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (signInDialog != null) signInDialog.dismiss();
+        if (passwordInput != null) passwordInput.getText().clear();
         userRepository.close();
         super.onDestroy();
     }

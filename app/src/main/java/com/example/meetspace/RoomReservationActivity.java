@@ -22,6 +22,7 @@ import java.text.SimpleDateFormat;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 import androidx.annotation.NonNull;
 
 import androidx.activity.EdgeToEdge;
@@ -110,8 +111,13 @@ public class RoomReservationActivity extends AppCompatActivity {
         findViewById(R.id.request_selected).setOnClickListener(v -> {
             if (!scheduleReady || rooms.isEmpty()
                     || startMinutes < 0 || endMinutes <= startMinutes) return;
-            bookingActions.review(rooms.get(selectedRoom),
-                    atMinutes(startMinutes), atMinutes(endMinutes));
+            long start = atMinutes(startMinutes);
+            long end = atMinutes(endMinutes);
+            if (start > System.currentTimeMillis() && end > start) {
+                bookingActions.review(rooms.get(selectedRoom), start, end);
+            } else {
+                updateButtons();
+            }
         });
     }
 
@@ -150,19 +156,23 @@ public class RoomReservationActivity extends AppCompatActivity {
         renderCalendar();
         renderRooms();
         renderSlots();
-        boolean valid = startMinutes >= 0 && endMinutes > startMinutes
-                && atMinutes(startMinutes) > System.currentTimeMillis();
-        boolean conflict = valid && scheduleReady
-                && isReserved(atMinutes(startMinutes), atMinutes(endMinutes));
+        long start = atMinutes(startMinutes);
+        long end = atMinutes(endMinutes);
+        boolean invalidClock = (startMinutes >= 0 && start == BookingTimes.INVALID)
+                || (endMinutes >= 0 && end == BookingTimes.INVALID);
+        boolean valid = !invalidClock && start > System.currentTimeMillis() && end > start;
+        boolean conflict = valid && scheduleReady && isReserved(start, end);
         findViewById(R.id.request_selected).setEnabled(
                 valid && scheduleReady && !rooms.isEmpty() && !conflict);
         TextView summary = findViewById(R.id.selection_summary);
         summary.setText(!rooms.isEmpty() && startMinutes >= 0 && endMinutes >= 0
                 ? getString(R.string.selected_period, rooms.get(selectedRoom).name, formatTime(startMinutes), formatTime(endMinutes))
                 : getString(R.string.selected_prompt));
-        if (startMinutes >= 0 && endMinutes >= 0 && endMinutes <= startMinutes)
+        if (invalidClock)
+            showError(R.string.booking_error_invalid_time);
+        else if (startMinutes >= 0 && endMinutes >= 0 && end <= start)
             showError(R.string.booking_error_order);
-        else if (startMinutes >= 0 && atMinutes(startMinutes) <= System.currentTimeMillis())
+        else if (startMinutes >= 0 && start <= System.currentTimeMillis())
             showError(R.string.booking_error_past);
         else if (conflict) showError(R.string.booking_conflict);
         else if (!scheduleReady) {
@@ -173,8 +183,7 @@ public class RoomReservationActivity extends AppCompatActivity {
 
     private String formatTime(int minutes) {
         Calendar value = Calendar.getInstance();
-        value.set(Calendar.HOUR_OF_DAY, minutes / 60);
-        value.set(Calendar.MINUTE, minutes % 60);
+        value.set(2000, Calendar.JANUARY, 1, minutes / 60, minutes % 60, 0);
         return DateFormat.getTimeFormat(this).format(value.getTime());
     }
 
@@ -196,24 +205,23 @@ public class RoomReservationActivity extends AppCompatActivity {
             showError(R.string.booking_error_end);
             return;
         }
-        if (endMinutes <= startMinutes) {
+        long start = atMinutes(startMinutes);
+        long end = atMinutes(endMinutes);
+        if (start == BookingTimes.INVALID || end == BookingTimes.INVALID) {
+            showError(R.string.booking_error_invalid_time);
+            return;
+        }
+        if (end <= start) {
             showError(R.string.booking_error_order);
             return;
         }
-        Calendar start = Calendar.getInstance();
-        start.clear();
-        start.set(year, month, day, startMinutes / 60, startMinutes % 60);
-        if (start.getTimeInMillis() <= System.currentTimeMillis()) {
+        if (start <= System.currentTimeMillis()) {
             showError(R.string.booking_error_past);
             return;
         }
-        Calendar end = (Calendar) start.clone();
-        end.set(Calendar.HOUR_OF_DAY, endMinutes / 60);
-        end.set(Calendar.MINUTE, endMinutes % 60);
-
         Intent intent = new Intent(this, AvailableRoomsActivity.class);
-        intent.putExtra(AvailableRoomsActivity.EXTRA_START, start.getTimeInMillis());
-        intent.putExtra(AvailableRoomsActivity.EXTRA_END, end.getTimeInMillis());
+        intent.putExtra(AvailableRoomsActivity.EXTRA_START, start);
+        intent.putExtra(AvailableRoomsActivity.EXTRA_END, end);
         startActivity(intent);
     }
 
@@ -243,10 +251,7 @@ public class RoomReservationActivity extends AppCompatActivity {
     }
 
     private long atMinutes(int minutes) {
-        Calendar date = selectedDate();
-        date.set(Calendar.HOUR_OF_DAY, minutes / 60);
-        date.set(Calendar.MINUTE, minutes % 60);
-        return date.getTimeInMillis();
+        return BookingTimes.onDate(TimeZone.getDefault(), year, month, day, minutes);
     }
 
     private Calendar today() {
@@ -333,16 +338,17 @@ public class RoomReservationActivity extends AppCompatActivity {
         for (int hour = 9; hour < 18; hour++) {
             final int from = hour * 60, to = from + 60;
             long start = atMinutes(from), end = atMinutes(to);
-            boolean past = start <= System.currentTimeMillis();
-            boolean reserved = scheduleReady && !past && isReserved(start, end);
-            boolean available = scheduleReady && !rooms.isEmpty() && !past && !reserved;
+            boolean invalid = start == BookingTimes.INVALID || end == BookingTimes.INVALID;
+            boolean past = !invalid && start <= System.currentTimeMillis();
+            boolean reserved = scheduleReady && !past && !invalid && isReserved(start, end);
+            boolean available = scheduleReady && !rooms.isEmpty() && !past && !reserved && !invalid;
             boolean selected = available && startMinutes == from && endMinutes == to;
             View row = getLayoutInflater().inflate(R.layout.item_schedule_slot, list, false);
             String range = getString(R.string.time_range, formatTime(from), formatTime(to));
             ((TextView) row.findViewById(R.id.slot_time)).setText(range);
             TextView badge = row.findViewById(R.id.slot_status);
             int status = !scheduleReady ? R.string.db_loading_short
-                    : past ? R.string.past_slot : reserved ? R.string.unavailable : R.string.available;
+                    : past ? R.string.past_slot : reserved || invalid ? R.string.unavailable : R.string.available;
             badge.setText(status);
             badge.setBackgroundResource(available ? R.drawable.bg_available : R.drawable.bg_unavailable);
             badge.setTextColor(ContextCompat.getColor(this, available ? R.color.available_ink : R.color.muted));

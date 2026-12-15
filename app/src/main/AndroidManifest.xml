@@ -12,5 +12,8 @@
         <activity android:name=".MyBookingsActivity" android:exported="false"/>
         <activity android:name=".ProfileActivity" android:exported="false"/>
         <activity android:name=".ManagerDashboardActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ManagerBookingActivity" android:exported="false"/>
+        <activity android:name=".AccountAdminActivity" android:exported="false"/>
+        <activity android:name=".AccountEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
     </application>
 </manifest>

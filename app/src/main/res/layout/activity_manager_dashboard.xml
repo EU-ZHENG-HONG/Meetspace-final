@@ -27,6 +27,14 @@
                     android:layout_height="wrap_content" android:layout_marginStart="8dp"
                     android:text="@string/mgr_sign_out" android:minHeight="48dp" android:textSize="14sp" />
             </LinearLayout>
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_create_booking"
+                style="@style/Calendar.Button" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:text="@string/manager_booking_title" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/manager_accounts"
+                style="@style/Calendar.Secondary" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/manager_accounts" />
             <TextView android:id="@+id/manager_title" style="@style/Calendar.Title"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" android:text="@string/mgr_queue_title" />

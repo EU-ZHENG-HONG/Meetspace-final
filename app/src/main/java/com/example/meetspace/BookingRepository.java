@@ -3,6 +3,7 @@ package com.example.meetspace;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
@@ -15,13 +16,16 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Supplier;
 
+import static com.example.meetspace.BookingDatabaseHelper.ACTIVE_STATUSES;
 import static com.example.meetspace.BookingDatabaseHelper.BOOKINGS;
 import static com.example.meetspace.BookingDatabaseHelper.CANCELLED;
 import static com.example.meetspace.BookingDatabaseHelper.CANCELLATION_PENDING;
 import static com.example.meetspace.BookingDatabaseHelper.CONFIRMED;
 import static com.example.meetspace.BookingDatabaseHelper.PENDING;
 import static com.example.meetspace.BookingDatabaseHelper.REJECTED;
+import static com.example.meetspace.BookingDatabaseHelper.REQUEST_STATUSES;
 
 /** Booking rules and database work shared by the Employee and Manager screens. */
 public final class BookingRepository implements AutoCloseable {
@@ -96,15 +100,31 @@ public final class BookingRepository implements AutoCloseable {
         T run(SQLiteDatabase db, Actor actor);
     }
 
+    interface OwnerLookup {
+        BookingOwner find(String username);
+    }
+
+    static final class BookingOwner {
+        final String id;
+        final String username;
+
+        BookingOwner(String id, String username) {
+            this.id = id;
+            this.username = username;
+        }
+    }
+
     private static final class Actor {
         final String id;
         final String username;
         final String role;
+        final long generation;
 
         Actor(SessionManager session) {
             id = session.getUserId();
             username = session.getUsername();
             role = session.getRole();
+            generation = session.getGeneration();
         }
 
         boolean isManager() {
@@ -114,23 +134,20 @@ public final class BookingRepository implements AutoCloseable {
         boolean isCurrent() {
             SessionManager session = SessionManager.getInstance();
             synchronized (session) {
-                return session.isSignedIn()
-                        && id.equals(session.getUserId())
-                        && username.equals(session.getUsername())
-                        && role.equals(session.getRole());
+                return session.isSignedIn() && generation == session.getGeneration();
             }
         }
     }
 
     private static final ExecutorService DATABASE_WORKER =
             Executors.newSingleThreadExecutor();
-
-    private static final String ACTIVE_STATUSES =
-            "('pending','confirmed','cancellation_pending')";
+    private static final Object ACCOUNT_BOOKING_LOCK = new Object();
 
     private static final String BOOKING_SELECT =
             "SELECT b.*, r.name AS room_name FROM bookings b " +
             "JOIN rooms r ON r._id = b.room_id ";
+    private static final String PENDING_QUEUE =
+            "WHERE b.status IN " + REQUEST_STATUSES + " ORDER BY b.request_order, b._id";
 
     private static final String ROOM_AVAILABILITY_SELECT =
             "SELECT r.*, NOT EXISTS (SELECT 1 FROM bookings b " +
@@ -139,12 +156,21 @@ public final class BookingRepository implements AutoCloseable {
             "FROM rooms r ORDER BY r._id";
 
     private final BookingDatabaseHelper helper;
+    private final OwnerLookup ownerLookup;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final List<Future<?>> tasks = new ArrayList<>();
+    private final List<Future<?>> reads = new ArrayList<>();
     private volatile boolean closed;
 
     public BookingRepository(Context context) {
-        helper = BookingDatabaseHelper.getInstance(context);
+        this(BookingDatabaseHelper.getInstance(context), username -> {
+            UserRepository.Account account = UserRepository.resolveBookingOwner(username);
+            return new BookingOwner(account.id, account.username);
+        });
+    }
+
+    BookingRepository(BookingDatabaseHelper helper, OwnerLookup ownerLookup) {
+        this.helper = helper;
+        this.ownerLookup = ownerLookup;
     }
 
     /** Returns all seven rooms and their availability for the selected period. */
@@ -162,9 +188,10 @@ public final class BookingRepository implements AutoCloseable {
 
     public void listMyBookings(Callback<List<Booking>> callback) {
         execute(false, false, callback, (db, actor) ->
-                queryBookings(db, "WHERE b.owner_id = ? " +
+                queryBookings(db, "WHERE b.owner_id = ? OR " +
+                        "(b.owner_id = b.owner_username AND b.owner_username = ?) " +
                         "ORDER BY b.created_at DESC, b._id DESC",
-                        new String[]{actor.id}));
+                        new String[]{actor.id, actor.username}));
     }
 
     public void listRoomSchedule(long roomId, long start, long end,
@@ -192,15 +219,13 @@ public final class BookingRepository implements AutoCloseable {
     /** Oldest request first; cancellation requests use their own submission time. */
     public void listPendingRequests(Callback<List<Booking>> callback) {
         execute(true, false, callback, (db, actor) ->
-                queryBookings(db, "WHERE b.status IN (?, ?) " +
-                        "ORDER BY b.request_at, b._id",
-                        new String[]{PENDING, CANCELLATION_PENDING}));
+                queryBookings(db, PENDING_QUEUE, null));
     }
 
     public void getBooking(long bookingId, Callback<Booking> callback) {
         execute(false, false, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
-            require(actor.isManager() || actor.id.equals(booking.ownerId),
+            require(actor.isManager() || owns(actor, booking),
                     "You can only view your own bookings.");
             return booking;
         });
@@ -211,30 +236,73 @@ public final class BookingRepository implements AutoCloseable {
         execute(false, true, callback, (db, actor) -> {
             require(SessionManager.ROLE_EMPLOYEE.equals(actor.role),
                     "Use the Manager booking screen for this account.");
-            return insertBooking(db, actor, actor.id, actor.username,
-                    roomId, start, end, PENDING);
+            synchronized (ACCOUNT_BOOKING_LOCK) {
+                return inTransaction(db, actor, (transaction, session) ->
+                        insertBooking(transaction, session, actor.id, actor.username,
+                                roomId, start, end, PENDING));
+            }
         });
     }
 
-    /** Owner details must come from the selected account returned by the API. */
+    /** A null ID and username book for the Manager. Other accounts are verified before saving. */
     public void createManagerBooking(long roomId, long start, long end,
                                      String ownerId, String ownerUsername,
                                      Callback<Booking> callback) {
-        execute(true, true, callback, (db, actor) ->
-                insertBooking(db, actor, ownerId, ownerUsername,
-                        roomId, start, end, CONFIRMED));
+        execute(true, true, callback, (db, actor) -> {
+            synchronized (ACCOUNT_BOOKING_LOCK) {
+                require(actor.isCurrent(), "Please sign in again.");
+                validatePeriod(start, end, true);
+                BookingOwner owner = ownerId == null && ownerUsername == null
+                        ? new BookingOwner(actor.id, actor.username)
+                        : verifySelectedOwner(ownerId, ownerUsername);
+                return inTransaction(db, actor, (transaction, session) ->
+                        insertBooking(transaction, session, owner.id, owner.username,
+                                roomId, start, end, CONFIRMED));
+            }
+        });
+    }
+
+    private BookingOwner verifySelectedOwner(String ownerId, String ownerUsername) {
+        require(!clean(ownerId).isEmpty() && !clean(ownerUsername).isEmpty(),
+                "Choose a valid booking owner.");
+        BookingOwner current = ownerLookup.find(ownerUsername);
+        require(current != null && ownerId.equals(current.id) && ownerUsername.equals(current.username),
+                "The selected account changed. Choose the account again.");
+        return current;
+    }
+
+    /** Runs on the account worker so booking creation and guarded deletion cannot race locally. */
+    <T> T withUnbookedAccount(String accountId, String username, Supplier<T> delete) {
+        Actor actor = currentActor();
+        require(actor.isManager(), "Manager access is required.");
+        require(!clean(accountId).isEmpty() && !clean(username).isEmpty(),
+                "Choose a valid account.");
+        synchronized (ACCOUNT_BOOKING_LOCK) {
+            require(actor.isCurrent(), "Please sign in again.");
+            try (Cursor references = helper.getReadableDatabase().rawQuery(
+                    "SELECT 1 FROM bookings WHERE owner_id = ? OR owner_username = ? " +
+                            "OR created_by_id = ? OR created_by_username = ? LIMIT 1",
+                    new String[]{accountId, username, accountId, username})) {
+                require(!references.moveToFirst(),
+                        "This username is linked to booking history on this device.");
+            } catch (SQLiteException error) {
+                throw new IllegalArgumentException("Unable to check booking history. Please try again.");
+            }
+            require(actor.isCurrent(), "Please sign in again.");
+            return delete.get();
+        }
     }
 
     /** Withdrawing an unapproved request removes that request directly. */
     public void withdrawRequest(long bookingId, Callback<Void> callback) {
-        execute(false, true, callback, (db, actor) -> {
+        executeWrite(false, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             requireOwner(actor, booking);
             require(PENDING.equals(booking.status),
                     "Only a pending booking request can be withdrawn.");
             int deleted = db.delete(BOOKINGS,
-                    "_id = ? AND owner_id = ? AND status = ?",
-                    new String[]{String.valueOf(bookingId), actor.id, PENDING});
+                    "_id = ? AND status = ?",
+                    new String[]{String.valueOf(bookingId), PENDING});
             require(deleted == 1, "The request changed. Refresh and try again.");
             return null;
         });
@@ -242,21 +310,23 @@ public final class BookingRepository implements AutoCloseable {
 
     /** The room stays reserved until the Manager approves cancellation. */
     public void requestCancellation(long bookingId, Callback<Booking> callback) {
-        execute(false, true, callback, (db, actor) -> {
+        executeWrite(false, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             requireOwner(actor, booking);
             require(CONFIRMED.equals(booking.status),
                     "Only a confirmed booking can request cancellation.");
             ContentValues values = decisionValues(CANCELLATION_PENDING, "", "");
             values.put("request_at", System.currentTimeMillis());
+            values.put("request_order", nextRequestOrder(db));
             return updateBooking(db, booking, values);
         });
     }
 
     public void approveBooking(long bookingId, Callback<Booking> callback) {
-        execute(true, true, callback, (db, actor) -> {
+        executeWrite(true, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             require(PENDING.equals(booking.status), "This request is no longer pending.");
+            requireFirstRequest(db, bookingId);
             validatePeriod(booking.start, booking.end, true);
             return updateBooking(db, booking, decisionValues(CONFIRMED, "", ""));
         });
@@ -264,9 +334,10 @@ public final class BookingRepository implements AutoCloseable {
 
     public void rejectBooking(long bookingId, String reason,
                               Callback<Booking> callback) {
-        execute(true, true, callback, (db, actor) -> {
+        executeWrite(true, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             require(PENDING.equals(booking.status), "This request is no longer pending.");
+            requireFirstRequest(db, bookingId);
             return updateBooking(db, booking,
                     decisionValues(REJECTED, requiredReason(reason), ""));
         });
@@ -274,10 +345,11 @@ public final class BookingRepository implements AutoCloseable {
 
     public void decideCancellation(long bookingId, boolean approve, String reason,
                                    Callback<Booking> callback) {
-        execute(true, true, callback, (db, actor) -> {
+        executeWrite(true, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             require(CANCELLATION_PENDING.equals(booking.status),
                     "This cancellation request has already changed.");
+            requireFirstRequest(db, bookingId);
             String decisionReason = approve ? clean(reason) : requiredReason(reason);
             return updateBooking(db, booking, decisionValues(
                     approve ? CANCELLED : CONFIRMED,
@@ -287,14 +359,15 @@ public final class BookingRepository implements AutoCloseable {
 
     public void cancelBooking(long bookingId, String reason,
                               Callback<Booking> callback) {
-        execute(true, true, callback, (db, actor) -> {
+        executeWrite(true, callback, (db, actor) -> {
             Booking booking = readBooking(db, bookingId);
             require(CONFIRMED.equals(booking.status)
                             || CANCELLATION_PENDING.equals(booking.status),
                     "Only a reserved booking can be cancelled.");
-            String decision = CANCELLATION_PENDING.equals(booking.status) ? "approved" : "";
+            boolean cancellationRequested = CANCELLATION_PENDING.equals(booking.status);
+            if (cancellationRequested) requireFirstRequest(db, bookingId);
             return updateBooking(db, booking,
-                    decisionValues(CANCELLED, clean(reason), decision));
+                    decisionValues(CANCELLED, clean(reason), cancellationRequested ? "approved" : ""));
         });
     }
 
@@ -319,6 +392,7 @@ public final class BookingRepository implements AutoCloseable {
         values.put("status", status);
         values.put("created_at", now);
         values.put("request_at", now);
+        if (PENDING.equals(status)) values.put("request_order", nextRequestOrder(db));
         values.put("updated_at", now);
         long bookingId = db.insertOrThrow(BOOKINGS, null, values);
         return readBooking(db, bookingId);
@@ -356,7 +430,24 @@ public final class BookingRepository implements AutoCloseable {
     }
 
     private static void requireOwner(Actor actor, Booking booking) {
-        require(actor.id.equals(booking.ownerId), "You can only change your own requests.");
+        require(owns(actor, booking), "You can only change your own requests.");
+    }
+
+    private static boolean owns(Actor actor, Booking booking) {
+        return actor.id.equals(booking.ownerId)
+                || (booking.ownerId.equals(booking.ownerUsername)
+                && actor.username.equals(booking.ownerUsername));
+    }
+
+    private static long nextRequestOrder(SQLiteDatabase db) {
+        return DatabaseUtils.longForQuery(db,
+                "SELECT COALESCE(MAX(request_order), 0) + 1 FROM bookings", null);
+    }
+
+    private static void requireFirstRequest(SQLiteDatabase db, long id) {
+        long firstId = DatabaseUtils.longForQuery(db, "SELECT b._id FROM bookings b " +
+                PENDING_QUEUE + " LIMIT 1", null);
+        require(id == firstId, "Process the oldest request in the queue first.");
     }
 
     private static void validatePeriod(long start, long end, boolean futureRequired) {
@@ -388,39 +479,50 @@ public final class BookingRepository implements AutoCloseable {
         return cursor.getLong(cursor.getColumnIndexOrThrow(column));
     }
 
-    private synchronized <T> void execute(boolean managerOnly, boolean write,
-                                         Callback<T> callback, Work<T> work) {
-        if (closed) return;
+    private static Actor currentActor() {
         SessionManager session = SessionManager.getInstance();
-        final Actor actor;
         synchronized (session) {
-            if (!session.isSignedIn() || session.getUserId().isEmpty()) {
-                sendError(callback, "Please sign in again.");
-                return;
-            }
-            actor = new Actor(session);
+            require(session.isSignedIn() && !session.getUserId().isEmpty(), "Please sign in again.");
+            return new Actor(session);
+        }
+    }
+
+    private static <T> T inTransaction(SQLiteDatabase db, Actor actor, Work<T> work) {
+        db.beginTransaction();
+        try {
+            require(actor.isCurrent(), "Please sign in again.");
+            T result = work.run(db, actor);
+            require(actor.isCurrent(), "Please sign in again.");
+            db.setTransactionSuccessful();
+            return result;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private <T> void executeWrite(boolean managerOnly, Callback<T> callback, Work<T> work) {
+        execute(managerOnly, true, callback, (db, actor) -> inTransaction(db, actor, work));
+    }
+
+    private synchronized <T> void execute(boolean managerOnly, boolean mutation,
+                                          Callback<T> callback, Work<T> work) {
+        if (closed) return;
+        final Actor actor;
+        try {
+            actor = currentActor();
+        } catch (IllegalArgumentException error) {
+            sendError(callback, error.getMessage());
+            return;
         }
 
-        tasks.removeIf(Future::isDone);
-        tasks.add(DATABASE_WORKER.submit(() -> {
-            if (closed) return;
+        Future<?> task = DATABASE_WORKER.submit(() -> {
+            if (closed && !mutation) return;
             try {
                 require(actor.isCurrent(), "Please sign in again.");
                 require(!managerOnly || actor.isManager(), "Manager access is required.");
                 SQLiteDatabase db = helper.getWritableDatabase();
                 require(actor.isCurrent(), "Please sign in again.");
-                T result;
-                if (write) {
-                    db.beginTransaction();
-                    try {
-                        result = work.run(db, actor);
-                        db.setTransactionSuccessful();
-                    } finally {
-                        db.endTransaction();
-                    }
-                } else {
-                    result = work.run(db, actor);
-                }
+                T result = work.run(db, actor);
                 mainHandler.post(() -> {
                     if (closed) return;
                     if (actor.isCurrent()) callback.onSuccess(result);
@@ -443,7 +545,11 @@ public final class BookingRepository implements AutoCloseable {
                 Log.e("BookingRepository", "Unexpected booking error", error);
                 sendError(callback, "Unable to complete this booking action.");
             }
-        }));
+        });
+        if (!mutation) {
+            reads.removeIf(Future::isDone);
+            reads.add(task);
+        }
     }
 
     private <T> void sendError(Callback<T> callback, String message) {
@@ -452,12 +558,12 @@ public final class BookingRepository implements AutoCloseable {
         });
     }
 
-    /** Detaches this screen; the shared database and worker stay available. */
+    /** Detaches this screen while allowing submitted mutations to finish across recreation. */
     @Override
     public synchronized void close() {
         closed = true;
-        for (Future<?> task : tasks) task.cancel(false);
-        tasks.clear();
+        for (Future<?> task : reads) task.cancel(false);
+        reads.clear();
         mainHandler.removeCallbacksAndMessages(null);
     }
 }

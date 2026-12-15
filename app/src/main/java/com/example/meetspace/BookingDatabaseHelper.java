@@ -2,6 +2,7 @@ package com.example.meetspace;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -9,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public final class BookingDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "meetspace_bookings.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
     private static BookingDatabaseHelper instance;
 
     public static final String ROOMS = "rooms";
@@ -21,8 +22,13 @@ public final class BookingDatabaseHelper extends SQLiteOpenHelper {
     public static final String CANCELLATION_PENDING = "cancellation_pending";
     public static final String CANCELLED = "cancelled";
 
-    private static final String ACTIVE_STATUSES =
+    static final String ACTIVE_STATUSES =
             "('pending','confirmed','cancellation_pending')";
+    static final String REQUEST_STATUSES = "('pending','cancellation_pending')";
+
+    private static final String CREATE_QUEUE_INDEX =
+            "CREATE INDEX bookings_queue_index ON bookings(request_order, _id) " +
+                    "WHERE status IN " + REQUEST_STATUSES;
 
     private static final String CREATE_ROOMS =
             "CREATE TABLE rooms (" +
@@ -51,6 +57,7 @@ public final class BookingDatabaseHelper extends SQLiteOpenHelper {
                     "CHECK(cancellation_decision IN ('','approved','rejected'))," +
                     "created_at INTEGER NOT NULL," +
                     "request_at INTEGER NOT NULL," +
+                    "request_order INTEGER NOT NULL DEFAULT 0," +
                     "updated_at INTEGER NOT NULL," +
                     "CHECK(status != 'rejected' OR length(trim(manager_reason)) > 0))";
 
@@ -89,7 +96,11 @@ public final class BookingDatabaseHelper extends SQLiteOpenHelper {
     }
 
     private BookingDatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        this(context, DATABASE_NAME);
+    }
+
+    BookingDatabaseHelper(Context context, String name) {
+        super(context, name, null, DATABASE_VERSION);
         setWriteAheadLoggingEnabled(true);
     }
 
@@ -108,8 +119,7 @@ public final class BookingDatabaseHelper extends SQLiteOpenHelper {
                 "ON bookings(owner_id, start_time)");
         db.execSQL("CREATE INDEX bookings_room_index " +
                 "ON bookings(room_id, status, start_time, end_time)");
-        db.execSQL("CREATE INDEX bookings_queue_index " +
-                "ON bookings(status, request_at, _id)");
+        db.execSQL(CREATE_QUEUE_INDEX);
 
         db.execSQL(PREVENT_INSERT_OVERLAP);
         db.execSQL(PREVENT_UPDATE_OVERLAP);
@@ -133,8 +143,21 @@ public final class BookingDatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Add a migration here before increasing DATABASE_VERSION.
-        throw new SQLiteException("Missing database migration from " +
-                oldVersion + " to " + newVersion);
+        if (oldVersion != 1 || newVersion != 2) {
+            throw new SQLiteException("Missing database migration from " +
+                    oldVersion + " to " + newVersion);
+        }
+
+        db.execSQL("ALTER TABLE bookings ADD COLUMN request_order INTEGER NOT NULL DEFAULT 0");
+        try (Cursor requests = db.rawQuery("SELECT _id FROM bookings WHERE status IN " +
+                REQUEST_STATUSES + " ORDER BY request_at, _id", null)) {
+            long order = 0;
+            while (requests.moveToNext()) {
+                db.execSQL("UPDATE bookings SET request_order = ? WHERE _id = ?",
+                        new Object[]{++order, requests.getLong(0)});
+            }
+        }
+        db.execSQL("DROP INDEX bookings_queue_index");
+        db.execSQL(CREATE_QUEUE_INDEX);
     }
 }

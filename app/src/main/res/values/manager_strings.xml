@@ -35,4 +35,25 @@
     <string name="mgr_saved">Booking updated.</string>
     <string name="mgr_processing">Saving…</string>
     <string name="mgr_close">Close</string>
+    <string name="manager_accounts">Manage accounts</string>
+    <string name="manager_booking_title">New booking</string>
+    <string name="manager_booking_back">Back to dashboard</string>
+    <string name="manager_booking_choose_owner">Who is the booking for?</string>
+    <string name="manager_booking_self">Myself (%1$s)</string>
+    <string name="manager_booking_other">Choose another user</string>
+    <string name="manager_booking_loading_users">Loading users…</string>
+    <string name="manager_booking_no_users">There are no other users to choose from.</string>
+    <string name="manager_booking_users_error">Couldn’t load users</string>
+    <string name="manager_booking_retry">Try again</string>
+    <string name="manager_booking_date_value">Date · %1$s</string>
+    <string name="manager_booking_start_value">Start · %1$s</string>
+    <string name="manager_booking_end_value">End · %1$s</string>
+    <string name="manager_booking_search">Check room availability</string>
+    <string name="manager_booking_review">Review booking</string>
+    <string name="manager_booking_review_room">Review booking for %1$s</string>
+    <string name="manager_booking_details">Booked for: %1$s\nRoom: %2$s\n%3$s</string>
+    <string name="manager_booking_confirm">Confirm booking</string>
+    <string name="manager_booking_saved">Booking confirmed.</string>
+    <string name="manager_booking_failed">Couldn’t confirm the booking</string>
+    <string name="manager_booking_created_by">Created by: %1$s</string>
 </resources>

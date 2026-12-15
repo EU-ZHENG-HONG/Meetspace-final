@@ -1,172 +1,77 @@
 package com.example.meetspace;
 
-import android.os.Handler;
-import android.os.Looper;
-
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
-public final class ApiClient implements AutoCloseable {
+/** HTTP transport for use on a repository worker. Errors never expose response bodies. */
+final class ApiClient {
+    private static final int TIMEOUT_MS = 10_000;
+    private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
-    public interface Callback {
-        void onSuccess(JSONObject response);
+    static final class RequestFailure extends IllegalArgumentException {
+        final int statusCode;
 
-        void onError(String message);
+        RequestFailure(int statusCode, String safeMessage) {
+            super(safeMessage);
+            this.statusCode = statusCode;
+        }
     }
 
-    // Shared background threads for API requests.
-    private static final ExecutorService WORKERS =
-            Executors.newFixedThreadPool(2);
-
-    private final Handler mainHandler =
-            new Handler(Looper.getMainLooper());
-
-    private final List<Future<?>> pendingRequests = new ArrayList<>();
-
-    private volatile boolean closed = false;
-
-    public synchronized void request(
-            String method,
-            String endpoint,
-            JSONObject body,
-            Callback callback
-    ) {
-        if (closed) {
-            return;
-        }
-
-        pendingRequests.removeIf(Future::isDone);
-
-        // Copy the body before passing it to a background thread.
-        String payload = body == null ? null : body.toString();
-
-        Future<?> task = WORKERS.submit(() -> {
-            HttpURLConnection connection = null;
-
-            try {
-                if (closed || Thread.currentThread().isInterrupted()) {
-                    return;
-                }
-
-                URL url = new URL(ApiConfig.BASE_URL + endpoint);
-                connection = (HttpURLConnection) url.openConnection();
-
-                connection.setRequestMethod(method);
-                connection.setConnectTimeout(15000);
-                connection.setReadTimeout(15000);
-                connection.setUseCaches(false);
-                connection.setInstanceFollowRedirects(false);
-                connection.setRequestProperty("Accept", "application/json");
-
-                if (payload != null) {
-                    byte[] data = payload.getBytes(StandardCharsets.UTF_8);
-
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty(
-                            "Content-Type",
-                            "application/json; charset=UTF-8"
-                    );
-                    connection.setFixedLengthStreamingMode(data.length);
-
-                    try (OutputStream output = connection.getOutputStream()) {
-                        output.write(data);
-                    }
-                }
-
-                int status = connection.getResponseCode();
-
-                if (status < 200 || status >= 300) {
-                    sendError(
-                            callback,
-                            "Server request failed (HTTP " + status + ")."
-                    );
-                    return;
-                }
-
-                StringBuilder responseText = new StringBuilder();
-
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(
-                                connection.getInputStream(),
-                                StandardCharsets.UTF_8
-                        )
-                )) {
-                    String line;
-
-                    while ((line = reader.readLine()) != null) {
-                        if (closed || Thread.currentThread().isInterrupted()) {
-                            return;
-                        }
-
-                        responseText.append(line).append('\n');
-                    }
-                }
-
-                String text = responseText.toString().trim();
-                JSONObject response = text.isEmpty()
-                        ? new JSONObject()
-                        : new JSONObject(text);
-
-                // Return the result to the screen's main thread.
-                mainHandler.post(() -> {
-                    if (!closed) {
-                        callback.onSuccess(response);
-                    }
-                });
-
-            } catch (SocketTimeoutException exception) {
-                sendError(callback, "The request timed out. Please try again.");
-
-            } catch (JSONException exception) {
-                sendError(callback, "The server returned an unreadable response.");
-
-            } catch (IOException exception) {
-                sendError(
-                        callback,
-                        "Cannot reach the server. Check your connection and university VPN."
-                );
-
-            } finally {
-                if (connection != null) {
-                    connection.disconnect();
+    Object request(String method, String endpoint, JSONObject body) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(ApiConfig.BASE_URL + endpoint).openConnection();
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/json");
+            if (body != null) {
+                byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setFixedLengthStreamingMode(payload.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(payload);
                 }
             }
-        });
 
-        pendingRequests.add(task);
-    }
-
-    private void sendError(Callback callback, String message) {
-        mainHandler.post(() -> {
-            if (!closed) {
-                callback.onError(message);
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) {
+                throw new RequestFailure(status, "Server request failed (HTTP " + status + ").");
             }
-        });
-    }
-
-    @Override
-    public synchronized void close() {
-        closed = true;
-
-        for (Future<?> task : pendingRequests) {
-            task.cancel(true);
+            try (InputStream input = connection.getInputStream()) {
+                ByteArrayOutputStream response = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (response.size() + count > MAX_RESPONSE_BYTES) {
+                        throw new RequestFailure(status, "The server response was too large.");
+                    }
+                    response.write(buffer, 0, count);
+                }
+                String json = new String(response.toByteArray(), StandardCharsets.UTF_8).trim();
+                return json.isEmpty() ? JSONObject.NULL : new JSONTokener(json).nextValue();
+            }
+        } catch (SocketTimeoutException exception) {
+            throw new RequestFailure(0, "The server request timed out.");
+        } catch (JSONException exception) {
+            throw new RequestFailure(0, "The server returned an unreadable response.");
+        } catch (IOException exception) {
+            throw new RequestFailure(0, "Cannot reach the server. Check your connection and university VPN.");
+        } finally {
+            if (connection != null) connection.disconnect();
         }
-
-        pendingRequests.clear();
-        mainHandler.removeCallbacksAndMessages(null);
     }
 }

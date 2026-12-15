@@ -1,6 +1,5 @@
 package com.example.meetspace;
 
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -32,25 +31,12 @@ import java.util.Locale;
 
 /** An Employee's SQLite bookings, withdrawal and cancellation requests. */
 public class MyBookingsActivity extends AppCompatActivity {
-    // Retained for the existing sign-in and Profile screen's account label only.
-    private static final String PREFS = "com.example.meetspace.DEMO";
     private LinearLayout bookingList;
     private TextView emptyText;
     private BookingRepository bookingRepository;
     private final List<AlertDialog> openDialogs = new ArrayList<>();
     private int loadVersion;
     private boolean actionInProgress;
-
-    public static void setEmployee(Context context, String email) {
-        String value = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("employee", value).apply();
-    }
-
-    public static String getEmployee(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString("employee", "");
-    }
 
     @Override
     protected void onCreate(Bundle state) {

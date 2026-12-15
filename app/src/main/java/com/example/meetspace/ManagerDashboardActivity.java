@@ -12,6 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -46,6 +48,13 @@ public class ManagerDashboardActivity extends AppCompatActivity {
     private int loadVersion;
     private boolean actionInProgress;
     private final List<AlertDialog> openDialogs = new ArrayList<>();
+    private final ActivityResultLauncher<Intent> newBooking = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null
+                        || !canUpdateScreen()) return;
+                changeMode(result.getData().getBooleanExtra(ManagerBookingActivity.EXTRA_OWN_BOOKING,
+                        false) ? Mode.OWN : Mode.ALL);
+            });
 
     @Override
     protected void onCreate(Bundle state) {
@@ -79,6 +88,10 @@ public class ManagerDashboardActivity extends AppCompatActivity {
         findViewById(R.id.manager_requests).setOnClickListener(view -> changeMode(Mode.REQUESTS));
         findViewById(R.id.manager_all).setOnClickListener(view -> changeMode(Mode.ALL));
         findViewById(R.id.manager_own).setOnClickListener(view -> changeMode(Mode.OWN));
+        findViewById(R.id.manager_create_booking).setOnClickListener(view ->
+                newBooking.launch(new Intent(this, ManagerBookingActivity.class)));
+        findViewById(R.id.manager_accounts).setOnClickListener(view ->
+                startActivity(new Intent(this, AccountAdminActivity.class)));
         findViewById(R.id.manager_sign_out).setOnClickListener(view -> confirmSignOut());
         updateModeButtons();
     }
@@ -225,6 +238,9 @@ public class ManagerDashboardActivity extends AppCompatActivity {
         String details = getString(R.string.mgr_details_text, booking.ownerUsername,
                 dateText(booking.start), timeText(booking.start), timeText(booking.end),
                 getString(statusLabel(booking.status)), requestText(booking.requestAt));
+        if (!booking.createdByUsername.isEmpty() && !booking.createdById.equals(booking.ownerId)) {
+            details += "\n" + getString(R.string.manager_booking_created_by, booking.createdByUsername);
+        }
         if (!booking.managerReason.isEmpty()) {
             details += "\n\n" + getString(R.string.db_manager_reason, booking.managerReason);
         }
@@ -334,8 +350,8 @@ public class ManagerDashboardActivity extends AppCompatActivity {
 
     private void setBusy(boolean busy) {
         actionInProgress = busy;
-        for (int id : new int[]{R.id.manager_requests, R.id.manager_all,
-                R.id.manager_own, R.id.manager_sign_out}) {
+        for (int id : new int[]{R.id.manager_requests, R.id.manager_all, R.id.manager_own,
+                R.id.manager_create_booking, R.id.manager_accounts, R.id.manager_sign_out}) {
             View button = findViewById(id);
             if (button != null) button.setEnabled(!busy);
         }
@@ -348,7 +364,6 @@ public class ManagerDashboardActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mgr_sign_out, (window, which) -> {
                     SessionManager.getInstance().clear();
-                    MyBookingsActivity.setEmployee(this, "");
                     startActivity(new Intent(this, MainActivity.class).addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
                     finish();

@@ -1,0 +1,30 @@
+<resources>
+    <string name="account_manage">Manage accounts</string>
+    <string name="account_add">Create account</string>
+    <string name="account_edit">Edit profile</string>
+    <string name="account_details">Account details</string>
+    <string name="account_username">Username</string>
+    <string name="account_first_name">First name</string>
+    <string name="account_last_name">Last name</string>
+    <string name="account_email">Email</string>
+    <string name="account_contact">Contact number</string>
+    <string name="account_password">Password</string>
+    <string name="account_new_password">New password</string>
+    <string name="account_password_optional">Leave blank to keep the current password.</string>
+    <string name="account_role">Role</string>
+    <string name="account_choose_role">Choose a role</string>
+    <string name="account_employee_role">Employee</string>
+    <string name="account_manager_role">Manager</string>
+    <string name="account_save">Save changes</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_title">Delete this account?</string>
+    <string name="account_delete_message">Delete %1$s from the university account API? Accounts linked to bookings on this device are protected.</string>
+    <string name="account_saved">Account saved.</string>
+    <string name="account_deleted">Account deleted.</string>
+    <string name="account_list_item">%1$s\n%2$s</string>
+    <string name="account_list_empty">No accounts found.</string>
+    <string name="account_back">Back</string>
+    <string name="account_retry">Retry</string>
+    <string name="account_contact_value">Contact number %1$s</string>
+    <string name="account_unknown_role">Unassigned role</string>
+</resources>

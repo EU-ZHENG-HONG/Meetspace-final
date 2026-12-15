@@ -16,6 +16,7 @@
     <string name="booking_error_end">Choose an end time.</string>
     <string name="booking_error_order">End time must be later than start time.</string>
     <string name="booking_error_past">Choose a start date and time in the future.</string>
+    <string name="booking_error_invalid_time">This time does not exist on the selected date. Choose another time.</string>
     <string name="booking_rooms_title">Available rooms</string>
     <string name="booking_change_time">Change date or time</string>
     <string name="booking_rooms_instruction">Select a room to view your selection.</string>

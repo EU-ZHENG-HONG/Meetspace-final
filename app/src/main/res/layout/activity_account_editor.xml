@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/account_editor_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:focusableInTouchMode="true"
+        android:padding="20dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/account_editor_back"
+            style="@style/Calendar.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/account_back" />
+
+        <TextView
+            android:id="@+id/account_editor_title"
+            style="@style/Calendar.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <ProgressBar
+            android:id="@+id/account_editor_loading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/account_editor_status"
+            style="@style/Calendar.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/account_editor_retry"
+            style="@style/Calendar.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/account_retry"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/account_editor_form"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/account_editor_username"
+                android:text="@string/account_username" />
+
+            <EditText
+                android:id="@id/account_editor_username"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="text"
+                android:autofillHints="username"
+                android:singleLine="true" />
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_first_name"
+                android:text="@string/account_first_name" />
+
+            <EditText
+                android:id="@id/account_editor_first_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="textPersonName"
+                android:autofillHints="personGivenName"
+                android:singleLine="true" />
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_last_name"
+                android:text="@string/account_last_name" />
+
+            <EditText
+                android:id="@id/account_editor_last_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="textPersonName"
+                android:autofillHints="personFamilyName"
+                android:singleLine="true" />
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_email"
+                android:text="@string/account_email" />
+
+            <EditText
+                android:id="@id/account_editor_email"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="textEmailAddress"
+                android:autofillHints="emailAddress"
+                android:singleLine="true" />
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_contact"
+                android:text="@string/account_contact" />
+
+            <EditText
+                android:id="@id/account_editor_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="phone"
+                android:autofillHints="phone"
+                android:singleLine="true" />
+
+            <TextView
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_role"
+                android:text="@string/account_role" />
+
+            <Spinner
+                android:id="@id/account_editor_role"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+
+            <TextView
+                android:id="@+id/account_editor_password_label"
+                style="@style/Calendar.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:labelFor="@+id/account_editor_password"
+                android:text="@string/account_new_password" />
+
+            <EditText
+                android:id="@id/account_editor_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:inputType="textPassword"
+                android:importantForAutofill="no"
+                android:saveEnabled="false"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/account_editor_password_hint"
+                style="@style/Calendar.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/account_password_optional" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/account_editor_save"
+            style="@style/Calendar.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/account_save"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/account_editor_delete"
+            style="@style/Calendar.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/account_delete"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

@@ -14,6 +14,7 @@ public final class SessionManager {
     private String username = "";
     private String email = "";
     private String role = "";
+    private long generation;
 
     private SessionManager() {
     }
@@ -39,6 +40,22 @@ public final class SessionManager {
                 : account.optString("_id", "").trim();
 
         userId = serverId.isEmpty() ? username : serverId;
+    }
+
+    synchronized void startSession(UserRepository.Account account) {
+        clear();
+        userId = account.id;
+        username = account.username;
+        email = account.email;
+        role = account.role;
+    }
+
+    public synchronized long getGeneration() {
+        return generation;
+    }
+
+    synchronized void updateEmail(long expectedGeneration, String newEmail) {
+        if (generation == expectedGeneration) email = newEmail;
     }
 
     public synchronized boolean isSignedIn() {
@@ -70,6 +87,7 @@ public final class SessionManager {
     }
 
     public synchronized void clear() {
+        generation++;
         userId = "";
         username = "";
         email = "";
