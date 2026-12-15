@@ -28,32 +28,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp" />
 
-        <ProgressBar
-            android:id="@+id/account_editor_loading"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/account_editor_status"
-            style="@style/Calendar.Body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:accessibilityLiveRegion="polite"
-            android:visibility="gone" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/account_editor_retry"
-            style="@style/Calendar.Secondary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/account_retry"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/account_editor_form"
             android:layout_width="match_parent"
@@ -188,6 +162,32 @@
                 android:layout_height="wrap_content"
                 android:text="@string/account_password_optional" />
         </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/account_editor_loading"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/account_editor_status"
+            style="@style/Calendar.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/account_editor_retry"
+            style="@style/Calendar.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/account_retry"
+            android:visibility="gone" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/account_editor_save"

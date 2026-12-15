@@ -1,6 +1,8 @@
 <resources>
+    <style name="Platform.Theme.Meetspace" parent="Theme.Material3.Light.NoActionBar" />
+
     <style name="Base.Theme.Meetspace"
-        parent="Theme.Material3.Light.NoActionBar">
+        parent="Platform.Theme.Meetspace">
 
         <item name="colorPrimary">@color/coral</item>
         <item name="colorOnPrimary">@color/white</item>
@@ -16,7 +18,6 @@
         <item name="android:fontFamily">sans</item>
 
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Theme.Meetspace"
