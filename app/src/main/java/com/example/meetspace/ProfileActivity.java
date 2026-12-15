@@ -18,6 +18,9 @@ public class ProfileActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!RoleGuard.requireEmployee(this)) {
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_profile);
 
@@ -44,6 +47,7 @@ public class ProfileActivity extends AppCompatActivity {
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.profile_sign_out, (dialog, which) -> {
                             MyBookingsActivity.setEmployee(this, "");
+                            SessionManager.getInstance().clear();
                             returnToSignIn();
                         }).show());
     }
@@ -51,6 +55,9 @@ public class ProfileActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!RoleGuard.requireEmployee(this)) {
+            return;
+        }
         String email = MyBookingsActivity.getEmployee(this);
         if (email.isEmpty()) {
             returnToSignIn();

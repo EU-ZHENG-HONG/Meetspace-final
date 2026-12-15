@@ -20,6 +20,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import java.text.SimpleDateFormat;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
+import androidx.annotation.NonNull;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,7 +32,13 @@ import java.util.Calendar;
 
 public class RoomReservationActivity extends AppCompatActivity {
 
-    private String[] rooms;
+    private final List<BookingRepository.Room> rooms = new ArrayList<>();
+    private final List<BookingRepository.TimeRange> reservedPeriods = new ArrayList<>();
+    private BookingRepository bookingRepository;
+    private ScheduleActions bookingActions;
+    private boolean scheduleReady;
+    private String scheduleError;
+    private int loadVersion;
     private int selectedRoom = 0;
     private int year = -1;
     private int month = -1;
@@ -44,6 +53,9 @@ public class RoomReservationActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!RoleGuard.requireEmployee(this)) return;
+        bookingRepository = new BookingRepository(this);
+        bookingActions = new ScheduleActions(this, bookingRepository, this::reloadSchedule);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_room_reservation);
         if (getSupportActionBar() != null) {
@@ -61,7 +73,6 @@ public class RoomReservationActivity extends AppCompatActivity {
                     view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                     return insets;
                 });
-        rooms = getResources().getStringArray(R.array.booking_demo_available_rooms);
         Calendar today = Calendar.getInstance();
         year = today.get(Calendar.YEAR);
         month = today.get(Calendar.MONTH);
@@ -73,7 +84,7 @@ public class RoomReservationActivity extends AppCompatActivity {
         errorText = findViewById(R.id.booking_error);
 
         if (savedInstanceState != null) {
-            selectedRoom = Math.max(0, Math.min(rooms.length - 1, savedInstanceState.getInt("room", 0)));
+            selectedRoom = Math.max(0, savedInstanceState.getInt("room", 0));
             year = savedInstanceState.getInt("year", year);
             month = savedInstanceState.getInt("month", month);
             day = savedInstanceState.getInt("day", day);
@@ -97,9 +108,10 @@ public class RoomReservationActivity extends AppCompatActivity {
         findViewById(R.id.week_previous).setOnClickListener(v -> moveWeek(-1));
         findViewById(R.id.week_next).setOnClickListener(v -> moveWeek(1));
         findViewById(R.id.request_selected).setOnClickListener(v -> {
-            if (startMinutes < 0 || endMinutes <= startMinutes) return;
-            ScheduleActions.review(this, rooms[selectedRoom], atMinutes(startMinutes),
-                    atMinutes(endMinutes), this::updateButtons);
+            if (!scheduleReady || rooms.isEmpty()
+                    || startMinutes < 0 || endMinutes <= startMinutes) return;
+            bookingActions.review(rooms.get(selectedRoom),
+                    atMinutes(startMinutes), atMinutes(endMinutes));
         });
     }
 
@@ -140,18 +152,23 @@ public class RoomReservationActivity extends AppCompatActivity {
         renderSlots();
         boolean valid = startMinutes >= 0 && endMinutes > startMinutes
                 && atMinutes(startMinutes) > System.currentTimeMillis();
-        boolean conflict = valid && ScheduleActions.hasConflict(this, rooms[selectedRoom],
-                atMinutes(startMinutes), atMinutes(endMinutes));
-        findViewById(R.id.request_selected).setEnabled(valid && !conflict);
+        boolean conflict = valid && scheduleReady
+                && isReserved(atMinutes(startMinutes), atMinutes(endMinutes));
+        findViewById(R.id.request_selected).setEnabled(
+                valid && scheduleReady && !rooms.isEmpty() && !conflict);
         TextView summary = findViewById(R.id.selection_summary);
-        summary.setText(startMinutes >= 0 && endMinutes >= 0
-                ? getString(R.string.selected_period, rooms[selectedRoom], formatTime(startMinutes), formatTime(endMinutes))
+        summary.setText(!rooms.isEmpty() && startMinutes >= 0 && endMinutes >= 0
+                ? getString(R.string.selected_period, rooms.get(selectedRoom).name, formatTime(startMinutes), formatTime(endMinutes))
                 : getString(R.string.selected_prompt));
         if (startMinutes >= 0 && endMinutes >= 0 && endMinutes <= startMinutes)
             showError(R.string.booking_error_order);
         else if (startMinutes >= 0 && atMinutes(startMinutes) <= System.currentTimeMillis())
             showError(R.string.booking_error_past);
         else if (conflict) showError(R.string.booking_conflict);
+        else if (!scheduleReady) {
+            errorText.setText(scheduleError == null ? getString(R.string.db_loading_rooms) : scheduleError);
+            errorText.setVisibility(View.VISIBLE);
+        }
     }
 
     private String formatTime(int minutes) {
@@ -201,7 +218,7 @@ public class RoomReservationActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putInt("room", selectedRoom);
         outState.putInt("year", year);
         outState.putInt("month", month);
@@ -214,7 +231,8 @@ public class RoomReservationActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (dateButton != null) updateButtons();
+        if (!RoleGuard.requireEmployee(this)) return;
+        if (dateButton != null) reloadSchedule();
     }
 
     private Calendar selectedDate() {
@@ -241,7 +259,7 @@ public class RoomReservationActivity extends AppCompatActivity {
     private void setDate(Calendar date) {
         year = date.get(Calendar.YEAR); month = date.get(Calendar.MONTH);
         day = date.get(Calendar.DAY_OF_MONTH);
-        updateButtons();
+        reloadSchedule();
     }
 
     private void moveWeek(int amount) {
@@ -256,7 +274,7 @@ public class RoomReservationActivity extends AppCompatActivity {
     private AppCompatButton chip(String label, boolean selected) {
         AppCompatButton button = new AppCompatButton(this);
         button.setAllCaps(false); button.setText(label); button.setTextSize(14);
-        button.setSupportBackgroundTintList(null);
+        button.setBackgroundTintList(null);
         button.setBackgroundResource(selected ? R.drawable.bg_coral : R.drawable.bg_soft);
         button.setTextColor(ContextCompat.getColor(this, selected ? R.color.white : R.color.ink));
         button.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -296,14 +314,14 @@ public class RoomReservationActivity extends AppCompatActivity {
     private void renderRooms() {
         LinearLayout tabs = findViewById(R.id.room_tabs);
         tabs.removeAllViews();
-        for (int i = 0; i < rooms.length; i++) {
+        for (int i = 0; i < rooms.size(); i++) {
             final int index = i;
-            AppCompatButton tab = chip(rooms[i], i == selectedRoom);
+            AppCompatButton tab = chip(rooms.get(i).name, i == selectedRoom);
             tab.setMinHeight(dp(48));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.setMarginEnd(dp(8));
-            tab.setOnClickListener(v -> { selectedRoom = index; updateButtons(); });
+            tab.setOnClickListener(v -> { selectedRoom = index; reloadSchedule(); });
             tabs.addView(tab, params);
         }
     }
@@ -316,14 +334,15 @@ public class RoomReservationActivity extends AppCompatActivity {
             final int from = hour * 60, to = from + 60;
             long start = atMinutes(from), end = atMinutes(to);
             boolean past = start <= System.currentTimeMillis();
-            boolean reserved = !past && ScheduleActions.hasConflict(this, rooms[selectedRoom], start, end);
-            boolean available = !past && !reserved;
+            boolean reserved = scheduleReady && !past && isReserved(start, end);
+            boolean available = scheduleReady && !rooms.isEmpty() && !past && !reserved;
             boolean selected = available && startMinutes == from && endMinutes == to;
             View row = getLayoutInflater().inflate(R.layout.item_schedule_slot, list, false);
             String range = getString(R.string.time_range, formatTime(from), formatTime(to));
             ((TextView) row.findViewById(R.id.slot_time)).setText(range);
             TextView badge = row.findViewById(R.id.slot_status);
-            int status = past ? R.string.past_slot : reserved ? R.string.unavailable : R.string.available;
+            int status = !scheduleReady ? R.string.db_loading_short
+                    : past ? R.string.past_slot : reserved ? R.string.unavailable : R.string.available;
             badge.setText(status);
             badge.setBackgroundResource(available ? R.drawable.bg_available : R.drawable.bg_unavailable);
             badge.setTextColor(ContextCompat.getColor(this, available ? R.color.available_ink : R.color.muted));
@@ -339,7 +358,82 @@ public class RoomReservationActivity extends AppCompatActivity {
         }
     }
 
+    private boolean canUpdateScreen() {
+        return !isFinishing() && !isDestroyed()
+                && SessionManager.getInstance().isEmployee();
+    }
+
+    private boolean isReserved(long start, long end) {
+        for (BookingRepository.TimeRange period : reservedPeriods) {
+            if (start < period.end && end > period.start) return true;
+        }
+        return false;
+    }
+
+    private void reloadSchedule() {
+        if (bookingRepository == null || !canUpdateScreen()) return;
+        final int version = ++loadVersion;
+        scheduleReady = false;
+        scheduleError = null;
+        reservedPeriods.clear();
+        updateButtons();
+        Calendar first = selectedDate();
+        Calendar next = (Calendar) first.clone();
+        next.add(Calendar.DAY_OF_MONTH, 1);
+        long start = first.getTimeInMillis();
+        long end = next.getTimeInMillis();
+        bookingRepository.listRooms(start, end,
+                new BookingRepository.Callback<List<BookingRepository.Room>>() {
+                    @Override
+                    public void onSuccess(List<BookingRepository.Room> result) {
+                        if (!canUpdateScreen() || version != loadVersion) return;
+                        rooms.clear();
+                        rooms.addAll(result);
+                        if (rooms.isEmpty()) {
+                            scheduleError = getString(R.string.db_no_rooms);
+                            updateButtons();
+                            return;
+                        }
+                        selectedRoom = Math.min(selectedRoom, rooms.size() - 1);
+                        bookingRepository.listRoomSchedule(rooms.get(selectedRoom).id, start, end,
+                                new BookingRepository.Callback<List<BookingRepository.TimeRange>>() {
+                                    @Override
+                                    public void onSuccess(List<BookingRepository.TimeRange> periods) {
+                                        if (!canUpdateScreen() || version != loadVersion) return;
+                                        reservedPeriods.clear();
+                                        reservedPeriods.addAll(periods);
+                                        scheduleReady = true;
+                                        updateButtons();
+                                    }
+
+                                    @Override
+                                    public void onError(String message) {
+                                        if (!canUpdateScreen() || version != loadVersion) return;
+                                        scheduleError = message;
+                                        updateButtons();
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!canUpdateScreen() || version != loadVersion) return;
+                        scheduleError = message;
+                        updateButtons();
+                    }
+                });
+    }
+
+    @Override
+    protected void onDestroy() {
+        loadVersion++;
+        if (bookingActions != null) bookingActions.close();
+        if (bookingRepository != null) bookingRepository.close();
+        super.onDestroy();
+    }
+
     public static class BookingDatePicker extends DialogFragment {
+        @NonNull
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {
             RoomReservationActivity owner = (RoomReservationActivity) requireActivity();
@@ -352,7 +446,7 @@ public class RoomReservationActivity extends AppCompatActivity {
                         owner.year = pickedYear;
                         owner.month = pickedMonth;
                         owner.day = pickedDay;
-                        owner.updateButtons();
+                        owner.reloadSchedule();
                     }, initial.get(Calendar.YEAR), initial.get(Calendar.MONTH),
                     initial.get(Calendar.DAY_OF_MONTH));
             Calendar today = Calendar.getInstance();
@@ -366,6 +460,7 @@ public class RoomReservationActivity extends AppCompatActivity {
     }
 
     public static class BookingTimePicker extends DialogFragment {
+        @NonNull
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {
             RoomReservationActivity owner = (RoomReservationActivity) requireActivity();

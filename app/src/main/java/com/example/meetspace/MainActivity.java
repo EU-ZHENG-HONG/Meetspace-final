@@ -86,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Clear the previous sign-in identity without deleting bookings.
         MyBookingsActivity.setEmployee(this, "");
+        SessionManager.getInstance().clear();
 
         showPassword.setOnCheckedChangeListener((button, checked) -> {
             passwordInput.setTransformationMethod(
@@ -176,6 +177,7 @@ public class MainActivity extends AppCompatActivity {
                                 MainActivity.this,
                                 email
                         );
+                        SessionManager.getInstance().startSession(account);
 
                         Intent intent = new Intent(
                                 MainActivity.this,

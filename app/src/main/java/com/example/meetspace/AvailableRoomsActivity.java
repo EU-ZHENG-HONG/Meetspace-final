@@ -17,8 +17,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
 
-/** Available rooms for the chosen period, using the original device-local requests. */
+/** Available rooms read from the local booking database. */
 public class AvailableRoomsActivity extends AppCompatActivity {
     public static final String EXTRA_START = "com.example.meetspace.START_TIME";
     public static final String EXTRA_END = "com.example.meetspace.END_TIME";
@@ -26,10 +27,16 @@ public class AvailableRoomsActivity extends AppCompatActivity {
     private long startMillis;
     private long endMillis;
     private String period;
+    private BookingRepository bookingRepository;
+    private ScheduleActions bookingActions;
+    private int loadVersion;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!RoleGuard.requireEmployee(this)) return;
+        bookingRepository = new BookingRepository(this);
+        bookingActions = new ScheduleActions(this, bookingRepository, this::displayRooms);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_available_rooms);
 
@@ -76,36 +83,63 @@ public class AvailableRoomsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!RoleGuard.requireEmployee(this)) return;
         if (period != null) displayRooms();
     }
 
     private void displayRooms() {
+        if (bookingRepository == null || !canUpdateScreen()) return;
+        final int version = ++loadVersion;
         LinearLayout list = findViewById(R.id.rooms_list);
         TextView empty = findViewById(R.id.rooms_empty);
         list.removeAllViews();
-        empty.setText(R.string.rooms_empty);
-
+        empty.setText(R.string.db_loading_rooms);
+        empty.setVisibility(View.VISIBLE);
         if (startMillis <= System.currentTimeMillis()) {
             empty.setText(R.string.booking_error_past);
-            empty.setVisibility(View.VISIBLE);
             return;
         }
+        bookingRepository.listRooms(startMillis, endMillis,
+                new BookingRepository.Callback<List<BookingRepository.Room>>() {
+                    @Override
+                    public void onSuccess(List<BookingRepository.Room> rooms) {
+                        if (!canUpdateScreen() || version != loadVersion) return;
+                        list.removeAllViews();
+                        for (BookingRepository.Room room : rooms) {
+                            if (!room.available) continue;
+                            View card = getLayoutInflater().inflate(R.layout.item_room_card, list, false);
+                            ((TextView) card.findViewById(R.id.room_title)).setText(room.name);
+                            ((TextView) card.findViewById(R.id.room_period)).setText(period);
+                            View request = card.findViewById(R.id.room_request);
+                            request.setContentDescription(getString(R.string.request_booking)
+                                    + ", " + room.name + ", " + period);
+                            request.setOnClickListener(view ->
+                                    bookingActions.review(room, startMillis, endMillis));
+                            list.addView(card);
+                        }
+                        empty.setText(R.string.rooms_empty);
+                        empty.setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+                    }
 
-        for (String room : getResources().getStringArray(R.array.booking_demo_available_rooms)) {
-            if (ScheduleActions.hasConflict(this, room, startMillis, endMillis)) continue;
+                    @Override
+                    public void onError(String message) {
+                        if (!canUpdateScreen() || version != loadVersion) return;
+                        empty.setText(message);
+                        empty.setVisibility(View.VISIBLE);
+                    }
+                });
+    }
 
-            View card = getLayoutInflater().inflate(R.layout.item_room_card, list, false);
-            ((TextView) card.findViewById(R.id.room_title)).setText(room);
-            ((TextView) card.findViewById(R.id.room_period)).setText(period);
+    private boolean canUpdateScreen() {
+        return !isFinishing() && !isDestroyed()
+                && SessionManager.getInstance().isEmployee();
+    }
 
-            View request = card.findViewById(R.id.room_request);
-            request.setContentDescription(getString(R.string.request_booking)
-                    + ", " + room + ", " + period);
-            request.setOnClickListener(view -> ScheduleActions.review(
-                    this, room, startMillis, endMillis, this::displayRooms));
-            list.addView(card);
-        }
-
-        empty.setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+    @Override
+    protected void onDestroy() {
+        loadVersion++;
+        if (bookingActions != null) bookingActions.close();
+        if (bookingRepository != null) bookingRepository.close();
+        super.onDestroy();
     }
 }
