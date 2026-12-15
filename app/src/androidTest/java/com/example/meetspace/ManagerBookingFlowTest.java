@@ -22,6 +22,7 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -49,12 +50,12 @@ public class ManagerBookingFlowTest {
             onView(withId(R.id.manager_booking_search)).perform(scrollTo(), click());
             assertRoomList(scenario);
             onView(withContentDescription("Review booking for Meeting Room 1")).perform(scrollTo(), click());
-            onView(withText(R.string.manager_booking_confirm)).check(matches(isDisplayed()));
+            onView(withText(R.string.manager_booking_confirm)).inRoot(isDialog()).check(matches(isDisplayed()));
 
             scenario.recreate();
             assertRoomList(scenario);
-            onView(withText(R.string.manager_booking_confirm)).check(matches(isDisplayed()));
-            onView(withText(R.string.request_back)).perform(click());
+            onView(withText(R.string.manager_booking_confirm)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText(R.string.request_back)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.manager_booking_search)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
