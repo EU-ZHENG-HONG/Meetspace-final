@@ -21,7 +21,6 @@
 
     <string name="login_access_title">Employee access required</string>
     <string name="login_employee_only">This area requires an Employee account.</string>
-    <string name="login_missing_email">This account has no work email. Ask your manager to update it.</string>
 
     <string name="login_success_title">Sign-in successful</string>
     <string name="login_success_message">Welcome to MeetSpace.</string>
